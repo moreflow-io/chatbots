@@ -1,3 +1,4 @@
+import { normalizeChatbotPublicBooking } from './booking-types';
 import { normalizeChatbotLeadConsent } from './consent';
 import { MoreflowChatbotError } from './errors';
 import { type CanonicalChatbotRecord, chatbotAccountId } from './index';
@@ -80,7 +81,8 @@ export function normalizeChatbotConfig(value: unknown): ChatbotPublicConfig {
     leadConsent: normalizeChatbotLeadConsent(record.leadConsent),
     ...(Array.isArray(record.quickReplies)
       ? { quickReplies: record.quickReplies.filter((reply): reply is string => typeof reply === 'string') }
-      : {})
+      : {}),
+    booking: normalizeChatbotPublicBooking(record.booking)
   };
 }
 

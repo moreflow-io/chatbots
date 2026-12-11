@@ -1,17 +1,19 @@
+import { asSendResult, chatbotMessageAction } from './booking-types';
+import { createChatbotChallengeSession, isChatbotChallengeError } from './challenge';
 import { normalizeChatbotPublicConfig } from './config';
 import { abortedError, MoreflowChatbotError, operationError } from './errors';
-import { fetchUnavailableInit, networkErrorInit } from './internal/errors';
-import { readResponseBody, resolveBaseUrl, resolveFetch } from './internal/http';
-import { isRecord, stringValue } from './internal/values';
-import { parseSse } from './stream';
 import type {
   ChatbotOperationId,
   ChatbotOperationTransport,
   ChatbotRequestOptions,
   CreateChatbotOperationTransportOptions
 } from './index';
+import { fetchUnavailableInit, networkErrorInit } from './internal/errors';
+import { readResponseBody, resolveBaseUrl, resolveFetch } from './internal/http';
+import { compactRecord, unwrapOperationPayload } from './internal/operation-payload';
+import { isRecord, stringValue } from './internal/values';
 import type { ChatbotMessage, ChatbotMessageRating, ChatbotMessagesPage } from './public-types';
-import { createChatbotChallengeSession, isChatbotChallengeError } from './challenge';
+import { parseSse } from './stream';
 
 export const chatbotOperationIds = {
   getPublic: 'chatbots.embed.getPublic',
@@ -23,22 +25,9 @@ export const chatbotOperationIds = {
 
 /** Normalizes both Moreflow operation envelopes and direct operation payloads. */
 export function normalizeChatbotOperationPayload<T = unknown>(payload: unknown): T {
-  if (isRecord(payload) && payload.success === true && Object.hasOwn(payload, 'data')) {
-    return payload.data as T;
-  }
-  if (isRecord(payload) && payload.success === false) {
-    throw operationError({ responseBody: payload });
-  }
-  return payload as T;
+  return unwrapOperationPayload<T>(payload, (responseBody) => operationError({ responseBody }));
 }
 
-function compactRecord(record: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(record).filter(
-      ([, value]) => value !== undefined && value !== null && value !== ''
-    )
-  );
-}
 function messageRole(value: unknown): ChatbotMessage['role'] {
   return value === 'visitor' || value === 'agent' || value === 'system' ? value : 'assistant';
 }
@@ -50,7 +39,8 @@ function asMessagesPage(value: unknown): ChatbotMessagesPage {
         ...item,
         id: stringValue(item.id) ?? '',
         role: messageRole(item.role),
-        text: stringValue(item.text) ?? ''
+        text: stringValue(item.text) ?? '',
+        action: chatbotMessageAction(item.action)
       }))
     : [];
   return {
@@ -61,9 +51,6 @@ function asMessagesPage(value: unknown): ChatbotMessagesPage {
   };
 }
 
-function asSendResult(value: unknown): import('./public-types').ChatbotSendResult {
-  return isRecord(value) ? value : {};
-}
 
 function asRatingValue(value: unknown): ChatbotMessageRating['rating'] {
   return value === 'up' || value === 'down' ? value : null;

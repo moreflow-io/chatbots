@@ -100,6 +100,26 @@ const errorCopy = {
     deFormal: 'Der Status Ihrer letzten Nachricht konnte nicht bestätigt werden. Bitte laden Sie den Chat neu. Falls keine Antwort erscheint, kontaktieren Sie den Betreiber, bevor Sie die Nachricht erneut senden.',
     en: 'The status of your last message could not be confirmed. Please reload the chat. If no reply appears, contact the chat operator before sending it again.'
   },
+  CONFLICT: {
+    de: 'Dieser Termin ist nicht mehr frei. Bitte wähle eine andere Zeit.',
+    deFormal: 'Dieser Termin ist nicht mehr frei. Bitte wählen Sie eine andere Zeit.',
+    en: 'This time is no longer available. Please pick another time.'
+  },
+  RESERVATION_UNAVAILABLE: {
+    de: 'Die Reservierung dieses Termins ist nicht mehr gültig. Bitte wähle die Zeit erneut.',
+    deFormal: 'Die Reservierung dieses Termins ist nicht mehr gültig. Bitte wählen Sie die Zeit erneut.',
+    en: 'The hold on this time is no longer valid. Please pick the time again.'
+  },
+  RESERVATION_EXPIRED: {
+    de: 'Die Reservierung ist abgelaufen. Bitte wähle die Zeit erneut.',
+    deFormal: 'Die Reservierung ist abgelaufen. Bitte wählen Sie die Zeit erneut.',
+    en: 'The hold expired. Please pick the time again.'
+  },
+  BOOKING_PHONE_REQUIRED: {
+    de: 'Für diesen Termin wird deine Telefonnummer benötigt.',
+    deFormal: 'Für diesen Termin wird Ihre Telefonnummer benötigt.',
+    en: 'This meeting needs your phone number.'
+  },
   TURNSTILE_TOKEN_REQUIRED: challengeFailureCopy,
   TURNSTILE_TOKEN_INVALID: challengeFailureCopy,
   TURNSTILE_ACTION_MISMATCH: challengeFailureCopy,

@@ -6,6 +6,7 @@ import {
 } from './errors';
 import type { ChatbotSendResult } from './index';
 import { isRecord, stringValue } from './internal/values';
+import { asSendResult } from './booking-types';
 
 /**
  * The public chatbot SSE stream: `message.start`, `message.delta`, then exactly one terminal
@@ -38,7 +39,7 @@ function parseSseEvent(raw: string): ChatbotStreamEvent | null {
 
   if (event === 'message.start') return { type: event, data };
   if (event === 'message.delta') return { type: event, delta: stringValue(data.delta) ?? '', data };
-  if (event === 'message.complete') return { type: event, result: data, data };
+  if (event === 'message.complete') return { type: event, result: asSendResult(data), data };
   if (event === 'message.error') {
     return {
       type: event,

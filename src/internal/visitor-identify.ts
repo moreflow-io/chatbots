@@ -15,10 +15,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function identifyWebsiteVisitor(contactId: unknown): boolean {
   try {
     if (typeof window === 'undefined' || typeof contactId !== 'string' || !UUID.test(contactId)) return false;
-    const tracker = (window as unknown as { moreflowAnalytics?: { identify?: unknown } }).moreflowAnalytics;
-    const identify = tracker?.identify;
+    const tracker = Reflect.get(window, 'moreflowAnalytics');
+    const identify = typeof tracker === 'object' && tracker !== null ? Reflect.get(tracker, 'identify') : undefined;
     if (typeof identify !== 'function') return false;
-    return identify.call(tracker, contactId) === true;
+    const accepted: unknown = Reflect.apply(identify, tracker, [contactId]);
+    return accepted === true;
   } catch {
     return false;
   }

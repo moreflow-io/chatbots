@@ -1,4 +1,5 @@
 import type { ChatbotMessageRole, ChatbotPublicEmbedSettings, ChatbotPublicImageFields, ChatbotPublicSettings } from './config.generated';
+import type { ChatbotMessageAction, ChatbotPublicBooking } from './booking-types';
 import type { ChatbotLeadConsentRequest } from './consent';
 import type { CanonicalChatbotRecord, ChatbotAccountId, ChatbotClientId } from './index';
 
@@ -22,6 +23,8 @@ export type ChatbotPublicConfig = CanonicalChatbotRecord & {
   leadConsent: ChatbotLeadConsentRequest[];
   /** Quick reply buttons of the opener under the assigned experiment variant; absent without one. */
   quickReplies?: string[] | undefined;
+  /** The inline meeting booking the chat can offer; null when it offers none. */
+  booking: ChatbotPublicBooking | null;
 };
 
 export interface ChatbotPublicConfigResponse {
@@ -38,6 +41,8 @@ export interface ChatbotMessage {
   status?: string | undefined;
   createdAt?: string | undefined;
   updatedAt?: string | undefined;
+  /** The inline action of an assistant message (booking offer or receipt); null without one. */
+  action?: ChatbotMessageAction | null | undefined;
   [key: string]: unknown;
 }
 
@@ -67,5 +72,7 @@ export interface ChatbotSendResult {
   success?: boolean | undefined;
   clientCreated?: boolean | undefined;
   clientId?: ChatbotClientId | undefined;
+  /** The inline action of the reply (booking offer or receipt); null without one. */
+  action?: ChatbotMessageAction | null | undefined;
   [key: string]: unknown;
 }

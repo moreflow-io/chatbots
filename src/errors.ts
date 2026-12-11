@@ -5,6 +5,7 @@ import {
   MoreflowSdkError,
   operationErrorInit
 } from './internal/errors';
+import { retryAfterSecondsFrom } from './internal/retry';
 
 export type { MoreflowClientErrorCode, MoreflowErrorRecovery } from './internal/errors';
 
@@ -39,6 +40,14 @@ export type ChatbotErrorCode =
   | 'IDEMPOTENCY_CONFLICT'
   /** A prior send's outcome cannot be confirmed; inspect history before sending again. */
   | 'INVALID_STATE'
+  /** The booking slot is no longer free; pick another slot. */
+  | 'CONFLICT'
+  /** The slot hold was released or belongs to another slot; hold the slot again. */
+  | 'RESERVATION_UNAVAILABLE'
+  /** The slot hold expired; hold the slot again. */
+  | 'RESERVATION_EXPIRED'
+  /** The meeting type requires the guest's phone number. */
+  | 'BOOKING_PHONE_REQUIRED'
   | 'TURNSTILE_TOKEN_REQUIRED'
   | 'TURNSTILE_TOKEN_INVALID'
   | 'TURNSTILE_ACTION_MISMATCH'
@@ -54,27 +63,8 @@ export class MoreflowChatbotError extends MoreflowSdkError<ChatbotErrorCode> {
   constructor(init: MoreflowErrorInit & { retryAfter?: string | undefined }) {
     super(init);
     this.name = 'MoreflowChatbotError';
-    this.retryAfterSeconds = retryAfterSeconds(init.retryAfter) ?? retryDelaySeconds(this.details.retryAfterSeconds);
+    this.retryAfterSeconds = retryAfterSecondsFrom(init.retryAfter, this.details);
   }
-}
-
-function retryDelaySeconds(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
-}
-
-function retryAfterSeconds(header: string | undefined): number | undefined {
-  const value = header?.trim();
-  if (!value) return undefined;
-  if (/^\d+$/u.test(value)) {
-    const seconds = Number(value);
-    return Number.isSafeInteger(seconds) ? seconds : undefined;
-  }
-  // Avoid Date.parse interpreting malformed numeric delays as calendar dates.
-  if (!/[a-z]/iu.test(value)) return undefined;
-  const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp)
-    ? Math.max(0, Math.ceil((timestamp - Date.now()) / 1000))
-    : undefined;
 }
 
 /** Codes the SDK itself raises for a send that was cancelled or whose stream was cut off. */

@@ -20,7 +20,7 @@ const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/u;
 export function pageVisitReference(): PageVisitReference | undefined {
   try {
     if (typeof window === 'undefined') return undefined;
-    const tracker = (window as unknown as { moreflowAnalytics?: { visitRef?: unknown } }).moreflowAnalytics;
+    const tracker = (window as Window & { moreflowAnalytics?: { visitRef?: unknown } }).moreflowAnalytics;
     const read = tracker?.visitRef;
     if (typeof read !== 'function') return undefined;
     const result: unknown = read.call(tracker);

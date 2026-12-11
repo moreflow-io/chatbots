@@ -15,7 +15,7 @@ export function useChatbot(
   optionsRef.current = options;
   const { locale, formality } = options;
   const session = useMemo(
-    () => createChatbotSession(client, { ...optionsRef.current, autoStart: false }),
+    () => createChatbotSession(client, { ...optionsRef.current, locale, formality, autoStart: false }),
     [client, locale, formality]
   );
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);

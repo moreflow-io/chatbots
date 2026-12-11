@@ -4,9 +4,15 @@ All notable changes to `@moreflow/chatbots` are documented in this file.
 
 ## Unreleased
 
+## 0.5.2
+
+- Docs: the script-tag snippet loads the browser build from `https://api.moreflow.io/public/sdk/chatbots/browser.js` instead of jsDelivr, so site visitors contact no public CDN (moreflow-g273wy).
+- Docs: README links point to the developer docs pages (for example `docs.moreflow.io/api/sdks`) instead of the retired one-page `docs.moreflow.io/#…` anchors (moreflow-rgpflh).
+- Add inline meeting booking (moreflow-km5fb7.4). `config.booking` is the chatbot's bookable meeting type (or `null`), assistant messages, send results and the SSE `message.complete` result carry `action` (`booking_offer` or `booking_confirmed`, `null` without one), and the client adds `listBookingSlots`, `getBookingSlotSummary`, `reserveBookingSlot` and `confirmBooking`. Mutations send an `Idempotency-Key` and answer bot challenges. `session.confirmBooking` appends the persisted receipt message, so a reload shows the same receipt. New error codes: `CONFLICT`, `RESERVATION_UNAVAILABLE`, `RESERVATION_EXPIRED`, `BOOKING_PHONE_REQUIRED`.
+
 ## 0.5.1
 
-- The client calls unversioned API paths (`/operations/...`, `/chatbots/{chatbotId}/...`, `/security/operation-challenge`) instead of `/v1/...` (moreflow-o5t0ga.33). The server serves both until the `/v1` prefix is retired; embeds pinned to an older version stop working then, so update before.
+- The client calls unversioned API paths (`/operations/...`, `/chatbots/{chatbotId}/...`, `/security/operation-challenge`) instead of `/v1/...` (moreflow-o5t0ga.33). The server has retired the `/v1` prefix and answers `410` for it, so this release is required: every older version gets `410` responses until it is updated.
 
 - Fix: the script-tag bundle includes the `@moreflow/tracking` fix that keeps acquisition values stored by an earlier version (a record without a capture time, or one kept in `sessionStorage` before 0.3.0), so a conversation after the upgrade still carries the visitor's earlier campaign and ad click ids. The npm module receives the fix through its `@moreflow/tracking` range.
 

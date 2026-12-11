@@ -5,15 +5,21 @@ import { createChatbotRandomId } from './identity';
 import type { ChatbotClient } from './index';
 import type { ChatbotMessage, ChatbotPublicConfig } from './public-types';
 import { sessionConsent, sessionConsentAnswers } from './session-consent';
+import { confirmSessionBooking, messagesWithBookingReceipt } from './session-booking';
 import { sendSessionMessage } from './session-send';
 import type {
-  ChatbotSession, ChatbotSessionMessage, ChatbotSessionOptions,
-  ChatbotSessionSendOutcome, ChatbotSessionSnapshot
+  ChatbotSession,
+  ChatbotSessionMessage,
+  ChatbotSessionOptions,
+  ChatbotSessionSendOutcome,
+  ChatbotSessionSnapshot,
 } from './session-types';
 
 function historyMessages(items: readonly ChatbotMessage[]): ChatbotSessionMessage[] {
   return items.map((message) => ({
-    ...message, pending: message.status === 'pending', failed: message.status === 'failed'
+    ...message,
+    pending: message.status === 'pending',
+    failed: message.status === 'failed',
   }));
 }
 
@@ -28,8 +34,13 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
   let forceConsent = false;
   const retries = new Map<string, Parameters<ChatbotClient['send']>[0]>();
   let snapshot: ChatbotSessionSnapshot = {
-    status: 'loading', config: null, messages: [], error: null, hasMore: false, loadingMore: false,
-    consent: sessionConsent([], {}, false, client.getThreadId() !== null)
+    status: 'loading',
+    config: null,
+    messages: [],
+    error: null,
+    hasMore: false,
+    loadingMore: false,
+    consent: sessionConsent([], {}, false, client.getThreadId() !== null),
   };
   function update(patch: Partial<ChatbotSessionSnapshot>): void {
     snapshot = { ...snapshot, ...patch };
@@ -46,12 +57,21 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
     return describeChatbotError(error, { locale: options.locale, formality: formality() });
   }
   function welcome(config: ChatbotPublicConfig | null): ChatbotSessionMessage[] {
-    return [{
-      id: 'welcome', role: 'assistant', pending: false, failed: false,
-      text: config?.settings.welcomeMessage?.trim() || (options.locale === 'en'
-        ? 'Hello! How can I help you today?' : formality(config) === 'formal'
-          ? 'Hallo! Wie kann ich Ihnen heute helfen?' : 'Hallo! Wie kann ich dir heute helfen?')
-    }];
+    return [
+      {
+        id: 'welcome',
+        role: 'assistant',
+        pending: false,
+        failed: false,
+        text:
+          config?.settings.welcomeMessage?.trim() ||
+          (options.locale === 'en'
+            ? 'Hello! How can I help you today?'
+            : formality(config) === 'formal'
+              ? 'Hallo! Wie kann ich Ihnen heute helfen?'
+              : 'Hallo! Wie kann ich dir heute helfen?'),
+      },
+    ];
   }
   function abort(): void {
     generation += 1;
@@ -79,8 +99,11 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
         if (startedIn !== generation) return;
         cursor = page?.nextCursor;
         initialized = true;
-        update({ messages: page?.items.length ? historyMessages(page.items) : welcome(config),
-          hasMore: page?.hasMore ?? false, status: idleStatus() });
+        update({
+          messages: page?.items.length ? historyMessages(page.items) : welcome(config),
+          hasMore: page?.hasMore ?? false,
+          status: idleStatus(),
+        });
       } catch (error) {
         if (startedIn !== generation) return;
         update({ status: 'error', error: describeError(error) });
@@ -107,7 +130,7 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
     // Error details are authoritative even if a config cache still serves old wording.
     requests = [
       ...requests.map((request) => updates.find((entry) => entry.purpose === request.purpose) ?? request),
-      ...updates.filter((entry) => !requests.some((request) => request.purpose === entry.purpose))
+      ...updates.filter((entry) => !requests.some((request) => request.purpose === entry.purpose)),
     ];
     if (error.code === 'CHATBOT_CONSENT_NOT_REQUESTED' && Array.isArray(error.details.requested)) {
       requests = normalizeChatbotLeadConsent(error.details.requested);
@@ -115,12 +138,13 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
     forceConsent = true;
     update({
       config: snapshot.config ? { ...snapshot.config, leadConsent: [...requests] } : null,
-      consent: sessionConsent(requests, {}, false, false)
+      consent: sessionConsent(requests, {}, false, false),
     });
   }
   async function sendInput(input: Parameters<ChatbotClient['send']>[0]): Promise<ChatbotSessionSendOutcome> {
     const text = input.message.trim();
-    if (!text || snapshot.status === 'loading' || snapshot.status === 'sending' || !snapshot.config) return { status: 'ignored' };
+    if (!text || snapshot.status === 'loading' || snapshot.status === 'sending' || !snapshot.config)
+      return { status: 'ignored' };
     if (snapshot.consent.needed) return { status: 'consent_required', restoreText: text };
     const id = input.clientMessageId ?? createChatbotRandomId();
     const replyId = `reply-${id}`;
@@ -131,26 +155,45 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
     const request = { ...input, message: text, clientMessageId: id, ...(consent ? { consent } : {}) };
     retries.set(id, request);
     const withoutAttempt = snapshot.messages.filter((message) => message.id !== id && message.id !== replyId);
-    update({ status: 'sending', error: null, messages: [...withoutAttempt,
-      { id, clientMessageId: id, role: 'visitor', text, pending: true, failed: false },
-      { id: replyId, role: 'assistant', text: '', pending: true, failed: false }
-    ] });
+    update({
+      status: 'sending',
+      error: null,
+      messages: [
+        ...withoutAttempt,
+        { id, clientMessageId: id, role: 'visitor', text, pending: true, failed: false },
+        { id: replyId, role: 'assistant', text: '', pending: true, failed: false },
+      ],
+    });
     try {
       const result = await sendSessionMessage(client, request, { signal: controller.signal }, (delta) => {
         if (startedIn !== generation) return;
-        update({ messages: snapshot.messages.map((message) => message.id === replyId
-          ? { ...message, text: message.text + delta } : message) });
+        update({
+          messages: snapshot.messages.map((message) =>
+            message.id === replyId ? { ...message, text: message.text + delta } : message
+          ),
+        });
       });
       if (startedIn !== generation) return { status: 'aborted' };
       forceConsent = false;
       retries.delete(id);
-      update({ status: 'ready', consent: sessionConsent(snapshot.consent.requests, snapshot.consent.decisions, true, true),
-        messages: snapshot.messages.map((message) => message.id === id
-          ? { ...message, pending: false, status: 'sent' }
-          : message.id === replyId ? {
-            ...message, id: result.assistantMessageId ?? replyId, text: result.response ?? message.text,
-            pending: false, status: 'sent'
-          } : message) });
+      update({
+        status: 'ready',
+        consent: sessionConsent(snapshot.consent.requests, snapshot.consent.decisions, true, true),
+        messages: snapshot.messages.map((message) =>
+          message.id === id
+            ? { ...message, pending: false, status: 'sent' }
+            : message.id === replyId
+              ? {
+                  ...message,
+                  id: result.assistantMessageId ?? replyId,
+                  text: result.response ?? message.text,
+                  action: result.action ?? null,
+                  pending: false,
+                  status: 'sent',
+                }
+              : message
+        ),
+      });
       return { status: 'sent', result };
     } catch (error) {
       if (startedIn !== generation || controller.signal.aborted) return { status: 'aborted' };
@@ -158,13 +201,23 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
         await recoverConsent(error, controller.signal);
         if (startedIn !== generation) return { status: 'aborted' };
         retries.delete(id);
-        update({ status: idleStatus(), error: describeError(error),
-          messages: snapshot.messages.filter((message) => message.id !== id && message.id !== replyId) });
+        update({
+          status: idleStatus(),
+          error: describeError(error),
+          messages: snapshot.messages.filter((message) => message.id !== id && message.id !== replyId),
+        });
         return { status: 'consent_required', restoreText: text };
       }
       const described = describeError(error);
-      update({ status: 'error', error: described, messages: snapshot.messages.filter((message) => message.id !== replyId)
-        .map((message) => message.id === id ? { ...message, pending: false, failed: true, status: 'failed' } : message) });
+      update({
+        status: 'error',
+        error: described,
+        messages: snapshot.messages
+          .filter((message) => message.id !== replyId)
+          .map((message) =>
+            message.id === id ? { ...message, pending: false, failed: true, status: 'failed' } : message
+          ),
+      });
       return { status: 'error', error: described };
     } finally {
       controllers.delete(controller);
@@ -172,8 +225,15 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
   }
   const session: ChatbotSession = {
     getSnapshot: () => snapshot,
-    subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    get ready() { return initialLoad ?? Promise.resolve(); },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get ready() {
+      return initialLoad ?? Promise.resolve();
+    },
     start,
     send: (text) => sendInput({ message: text }),
     retry(messageId) {
@@ -187,8 +247,14 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
       cursor = undefined;
       forceConsent = false;
       const consent = sessionConsent(snapshot.config?.leadConsent ?? [], {}, false, false);
-      update({ messages: welcome(snapshot.config), consent, error: null, hasMore: false, loadingMore: false,
-        status: snapshot.config ? (consent.needed ? 'consent' : 'ready') : 'loading' });
+      update({
+        messages: welcome(snapshot.config),
+        consent,
+        error: null,
+        hasMore: false,
+        loadingMore: false,
+        status: snapshot.config ? (consent.needed ? 'consent' : 'ready') : 'loading',
+      });
       if (snapshot.config) initialized = true;
       else void start();
     },
@@ -199,13 +265,20 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
       controllers.add(controller);
       update({ loadingMore: true });
       try {
-        const page = await client.listMessages({ cursor, limit: options.pageSize ?? 50 }, { signal: controller.signal });
+        const page = await client.listMessages(
+          { cursor, limit: options.pageSize ?? 50 },
+          { signal: controller.signal }
+        );
         if (startedIn !== generation) return;
         cursor = page?.nextCursor;
         const existing = new Set(snapshot.messages.map((message) => message.id));
-        update({ hasMore: page?.hasMore ?? false, messages: [
-          ...historyMessages(page?.items ?? []).filter((message) => !existing.has(message.id)), ...snapshot.messages
-        ] });
+        update({
+          hasMore: page?.hasMore ?? false,
+          messages: [
+            ...historyMessages(page?.items ?? []).filter((message) => !existing.has(message.id)),
+            ...snapshot.messages,
+          ],
+        });
       } catch (error) {
         if (startedIn === generation) update({ error: describeError(error) });
       } finally {
@@ -213,30 +286,74 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
         if (startedIn === generation) update({ loadingMore: false });
       }
     },
+    async confirmBooking(input, bookingOptions = {}) {
+      if (!snapshot.config?.booking || !client.getThreadId()) return { status: 'ignored' };
+      const startedIn = generation;
+      const controller = new AbortController();
+      controllers.add(controller);
+      const outcome = await confirmSessionBooking(
+        client,
+        input,
+        { ...bookingOptions, signal: controller.signal },
+        describeError
+      );
+      controllers.delete(controller);
+      if (startedIn !== generation) return { status: 'aborted' };
+      if (outcome.status === 'booked')
+        update({ messages: messagesWithBookingReceipt(snapshot.messages, outcome.result) });
+      return outcome;
+    },
     consent: {
       setDecision(purpose, granted) {
-        if (snapshot.status === 'loading' || snapshot.status === 'sending' || !snapshot.consent.requests.some((request) => request.purpose === purpose)) return;
-        consentChanged(sessionConsent(snapshot.consent.requests, { ...snapshot.consent.decisions, [purpose]: granted },
-          false, client.getThreadId() !== null && !forceConsent));
+        if (
+          snapshot.status === 'loading' ||
+          snapshot.status === 'sending' ||
+          !snapshot.consent.requests.some((request) => request.purpose === purpose)
+        )
+          return;
+        consentChanged(
+          sessionConsent(
+            snapshot.consent.requests,
+            { ...snapshot.consent.decisions, [purpose]: granted },
+            false,
+            client.getThreadId() !== null && !forceConsent
+          )
+        );
       },
       acceptAll() {
         if (snapshot.status === 'loading' || snapshot.status === 'sending') return;
         const decisions = Object.fromEntries(snapshot.consent.requests.map((request) => [request.purpose, true]));
-        consentChanged(sessionConsent(snapshot.consent.requests, decisions, true, client.getThreadId() !== null && !forceConsent));
+        consentChanged(
+          sessionConsent(snapshot.consent.requests, decisions, true, client.getThreadId() !== null && !forceConsent)
+        );
       },
       confirm() {
-        if (snapshot.status === 'loading' || snapshot.status === 'sending' || snapshot.consent.missing.length) return false;
-        consentChanged(sessionConsent(snapshot.consent.requests, snapshot.consent.decisions, true, client.getThreadId() !== null && !forceConsent));
+        if (snapshot.status === 'loading' || snapshot.status === 'sending' || snapshot.consent.missing.length)
+          return false;
+        consentChanged(
+          sessionConsent(
+            snapshot.consent.requests,
+            snapshot.consent.decisions,
+            true,
+            client.getThreadId() !== null && !forceConsent
+          )
+        );
         return true;
-      }
+      },
     },
     dispose() {
       abort();
-      if (snapshot.status === 'sending') update({ status: idleStatus(), messages: snapshot.messages
-        .filter((message) => message.role !== 'assistant' || !message.pending)
-        .map((message) => message.pending ? { ...message, pending: false, failed: true, status: 'failed' } : message) });
+      if (snapshot.status === 'sending')
+        update({
+          status: idleStatus(),
+          messages: snapshot.messages
+            .filter((message) => message.role !== 'assistant' || !message.pending)
+            .map((message) =>
+              message.pending ? { ...message, pending: false, failed: true, status: 'failed' } : message
+            ),
+        });
       if (snapshot.loadingMore) update({ loadingMore: false });
-    }
+    },
   };
   if (options.autoStart !== false) void start();
   return session;

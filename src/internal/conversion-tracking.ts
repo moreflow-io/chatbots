@@ -26,7 +26,7 @@ export function trackWebsiteConversion(name: WebsiteConversionEventName, propert
   try {
     if (typeof window === 'undefined') return false;
     if (Object.values(properties).some((value) => typeof value !== 'string' || value === '')) return false;
-    const tracker = (window as unknown as { moreflowAnalytics?: { track?: unknown } }).moreflowAnalytics;
+    const tracker = (window as Window & { moreflowAnalytics?: { track?: unknown } }).moreflowAnalytics;
     const track = tracker?.track;
     if (typeof track !== 'function') return false;
     track.call(tracker, name, { ...properties });

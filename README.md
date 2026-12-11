@@ -3,7 +3,7 @@
 Headless browser protocol helpers for native moreflow chatbot clients. The framework-neutral core contains no UI or styles; an optional React entry subscribes to the headless session.
 
 The other public SDKs, the agent plugins, and the HTTP API are listed in the
-[moreflow SDK overview](https://docs.moreflow.io/#sdks).
+[moreflow SDK overview](https://docs.moreflow.io/api/sdks).
 
 ```ts
 import { createChatbotClient } from '@moreflow/chatbots';
@@ -23,7 +23,7 @@ Requests go to `https://api.moreflow.io` unless you pass `baseUrl` (for example 
 Pages without a bundler load the browser build, which exposes the same API as `window.MoreflowChatbots`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@moreflow/chatbots@0.5.1/dist/browser.js"></script>
+<script src="https://api.moreflow.io/public/sdk/chatbots/browser.js"></script>
 <script>
   const chatbot = window.MoreflowChatbots.createChatbotClient({
     chatbotId: '00000000-0000-4000-8000-000000000001'
@@ -31,7 +31,7 @@ Pages without a bundler load the browser build, which exposes the same API as `w
 </script>
 ```
 
-Pin an exact version and change the URL deliberately on every upgrade. The host page's Content Security Policy must allow `https://cdn.jsdelivr.net` for scripts and `https://api.moreflow.io` for `connect-src`.
+The moreflow API serves this build itself, so visitors' browsers contact only moreflow and no public CDN; it always matches the API it talks to, and browsers cache it for an hour. The host page's Content Security Policy must allow `https://api.moreflow.io` for `script-src` and `connect-src`.
 
 ## Auth and CORS
 
@@ -113,6 +113,27 @@ The custom chat code the embed builder generates for a chatbot works this way.
 `clearThread()`, `reset()` and `forgetVisitor()` abort sends still in flight, which then throw code `ABORTED`, and a reply that arrives anyway never stores the old thread id again.
 
 `send()` and `sendStream()` take an optional second argument, `{ signal }`, to cancel the request. `sendStream()` yields events until `message.complete` or `message.error`, then releases the response body; stopping the loop early or aborting the signal releases it too. An aborted send throws a `MoreflowChatbotError` with code `ABORTED`. A stream that ends without either terminal event throws code `STREAM_INCOMPLETE`; the server may already have stored the message, so retry with the same explicit `clientMessageId` (the session does this automatically). `chatbotStreamErrorCodes` lists both codes.
+
+## Inline booking
+
+When `config.booking` is set, an assistant message whose `action.type` is `booking_offer` asks the
+visitor to book `config.booking` right in the chat (`action.prefill` holds the guest details the
+chat already collected):
+
+```ts
+const day = await client.listBookingSlots({ meetingTypeId, date: '2026-12-08', timeZone });
+const summary = await client.getBookingSlotSummary({ meetingTypeId, date: '2026-12-08', timeZone }); // degraded?
+const startsAt = day.items[0].startsAt;
+const endsAt = chatbotBookingSlotEnd(startsAt, config.booking.durationMinutes);
+const hold = await client.reserveBookingSlot({ meetingTypeId, calendarId, startsAt, endsAt, timezone: timeZone });
+const booked = await client.confirmBooking({
+  reservationId: hold.id, startsAt, endsAt, timezone: timeZone,
+  guest: { firstName, lastName, email }, privacyConsent: true
+});
+// booked.action.type === 'booking_confirmed'; history shows the same receipt after a reload.
+```
+
+`chatbotBookingPhoneField(config.booking)` tells whether to ask for a phone number.
 
 ## Errors
 

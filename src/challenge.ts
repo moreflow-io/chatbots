@@ -1,6 +1,6 @@
 import { abortedError, MoreflowChatbotError } from './errors';
-import { resolveBaseUrl } from './internal/http';
 import { resolveChallengeBaseUrl, solveChallengeFrame } from './internal/challenge-frame';
+import { resolveBaseUrl } from './internal/http';
 
 export type ChatbotChallengeTokenProvider = (input: {
   chatbotId: string;
@@ -8,15 +8,8 @@ export type ChatbotChallengeTokenProvider = (input: {
   signal?: AbortSignal | undefined;
 }) => Promise<string | undefined>;
 
-const challengeCodes = new Set([
-  'TURNSTILE_TOKEN_REQUIRED',
-  'TURNSTILE_TOKEN_INVALID',
-  'TURNSTILE_ACTION_MISMATCH',
-  'TURNSTILE_HOSTNAME_NOT_ALLOWED'
-]);
-export function isChatbotChallengeError(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && challengeCodes.has(String(error.code));
-}
+/** True for the Turnstile refusals a fresh challenge token resolves. */
+export { isOperationChallengeError as isChatbotChallengeError } from './internal/operation-challenge';
 
 /** A new iframe per attempt means tokens are never cached, shared, or reused. */
 export function createChatbotChallengeTokenProvider(

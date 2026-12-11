@@ -16,8 +16,25 @@ export type { ChatbotErrorDescription, DescribeChatbotErrorOptions } from './err
 export { describeChatbotError } from './error-messages';
 export * from './public-types';
 export { createChatbotSession } from './session';
+export * from './booking-types';
+export { chatbotBookingOperationIds, createChatbotBookingTransport } from './booking-transport';
+export type {
+  ChatbotBookingRequestOptions,
+  ChatbotBookingSlotQuery,
+  ChatbotBookingTransport,
+  ChatbotConfirmBookingInput,
+  ChatbotReserveBookingSlotInput
+} from './booking-transport';
 export * from './session-types';
 
+import type { ChatbotBookingReservation, ChatbotBookingResult, ChatbotBookingSlotPage, ChatbotBookingSlotSummary } from './booking-types';
+import {
+  type ChatbotBookingRequestOptions,
+  type ChatbotBookingSlotQuery,
+  type ChatbotConfirmBookingInput,
+  type ChatbotReserveBookingSlotInput,
+  createChatbotBookingTransport
+} from './booking-transport';
 import { MoreflowChatbotError } from './errors';
 import { createChatbotIdentity, createChatbotRandomId } from './identity';
 import {
@@ -88,14 +105,18 @@ export type ChatbotClientId = string & {
   readonly [chatbotClientIdBrand]: 'ChatbotClientId';
 };
 
+function brandBoundaryId<T extends string>(value: string): T {
+  return value as T;
+}
+
 /** Brand externally supplied public API account ids at the package boundary. */
 export function chatbotAccountId(value: string): ChatbotAccountId {
-  return value as ChatbotAccountId; // Public API payload boundary.
+  return brandBoundaryId<ChatbotAccountId>(value); // Public API payload boundary.
 }
 
 /** Brand externally supplied public API client ids at the package boundary. */
 export function chatbotClientId(value: string): ChatbotClientId {
-  return value as ChatbotClientId; // Public API payload boundary.
+  return brandBoundaryId<ChatbotClientId>(value); // Public API payload boundary.
 }
 
 const chatbotAcquisitionFieldMap = {
@@ -350,6 +371,24 @@ export interface ChatbotClient {
     rating: 'up' | 'down' | null;
     threadId?: string | undefined;
   }): Promise<{ rating: ChatbotMessageRating; trace?: Record<string, unknown> | undefined }>;
+  /** Live bookable slots of one day of the chatbot's booking meeting type (`config.booking`). */
+  listBookingSlots(input: ChatbotBookingSlotQuery, requestOptions?: ChatbotRequestOptions): Promise<ChatbotBookingSlotPage>;
+  /** The day's slot count and whether a connected calendar could not be read (`degraded`). */
+  getBookingSlotSummary(
+    input: Omit<ChatbotBookingSlotQuery, 'cursor' | 'limit'>,
+    requestOptions?: ChatbotRequestOptions
+  ): Promise<ChatbotBookingSlotSummary>;
+  /** Holds a slot for the visitor; the hold's id confirms the booking. */
+  reserveBookingSlot(input: ChatbotReserveBookingSlotInput, requestOptions?: ChatbotBookingRequestOptions): Promise<ChatbotBookingReservation>;
+  /**
+   * Books the held slot in the current thread (a booking offer was shown there). The reply is the
+   * persisted receipt message whose `action` is `booking_confirmed`; a retry with the same hold
+   * returns the same booking.
+   */
+  confirmBooking(
+    input: ChatbotConfirmBookingInput & { threadId?: string | undefined },
+    requestOptions?: ChatbotBookingRequestOptions
+  ): Promise<ChatbotBookingResult>;
   clearThread(): void;
   /**
    * Same as `clearThread()`: the next message starts a new thread. `clearThread()`,
@@ -417,6 +456,9 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
     ...(options.randomId ? { randomId: options.randomId } : {})
   });
   const transport = createChatbotOperationTransport(options);
+  // Created on the first booking call, so chats that never book set up no booking challenge state.
+  let bookingTransportInstance: ReturnType<typeof createChatbotBookingTransport> | undefined;
+  const bookingTransport = () => (bookingTransportInstance ??= createChatbotBookingTransport(options));
   const capture = options.trackingCapture;
   const trackingCapture = typeof capture === 'function' ? capture : () => captureChatbotMetadata(capture);
   // Bumped by every reset; a send only adopts its thread while its generation is current.
@@ -436,7 +478,7 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
     const startedIn = generation;
     return {
       signal: linked.signal,
-      adoptThread(result: ChatbotSendResult): void {
+      adoptThread(result: { threadId?: unknown }): void {
         if (startedIn !== generation) return;
         const threadId = stringValue(result.threadId);
         if (threadId) identity.setThreadId(threadId);
@@ -586,6 +628,31 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
         messageId: input.messageId,
         rating: input.rating
       });
+    },
+    listBookingSlots: (input, requestOptions) => bookingTransport().listSlots(input, requestOptions),
+    getBookingSlotSummary: (input, requestOptions) => bookingTransport().getSlotSummary(input, requestOptions),
+    reserveBookingSlot: (input, requestOptions) => bookingTransport().reserveSlot(input, requestOptions),
+    async confirmBooking(input, requestOptions = {}) {
+      const { threadId: inputThreadId, ...booking } = input;
+      const threadId = stringValue(inputThreadId) ?? identity.getThreadId();
+      if (!threadId) {
+        throw new MoreflowChatbotError({
+          message: 'A chatbot thread with a booking offer is required to book.',
+          code: 'THREAD_REQUIRED',
+          details: { field: 'threadId' }
+        });
+      }
+      const request = track(requestOptions.signal);
+      try {
+        const result = await bookingTransport().confirm(
+          { ...booking, chatbotId: identity.chatbotId, threadId, visitorId: identity.visitorId },
+          { ...requestOptions, ...(request.signal ? { signal: request.signal } : {}) }
+        );
+        request.adoptThread(result);
+        return result;
+      } finally {
+        request.done();
+      }
     },
     clearThread() {
       startOver();

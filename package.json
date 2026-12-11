@@ -1,6 +1,6 @@
 {
   "name": "@moreflow/chatbots",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Headless public-chatbot helpers, a chatbot session store and an optional React hook.",
   "license": "MIT",
   "repository": {
@@ -60,7 +60,7 @@
     "prepublishOnly": "bun run build && bun run test"
   },
   "dependencies": {
-    "@moreflow/tracking": "^0.3.0"
+    "@moreflow/tracking": "^0.3.1"
   },
   "devDependencies": {
     "@testing-library/react": "16.3.3",

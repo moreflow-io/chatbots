@@ -1,5 +1,7 @@
 import type { ChatbotLeadConsentPurpose, ChatbotLeadConsentRequest } from './consent';
 import type { describeChatbotError } from './error-messages';
+import type { ChatbotBookingResult } from './booking-types';
+import type { ChatbotBookingRequestOptions, ChatbotConfirmBookingInput } from './booking-transport';
 import type { ChatbotMessage, ChatbotPublicConfig, ChatbotSendResult } from './public-types';
 export interface ChatbotSessionOptions {
     locale?: 'de' | 'en' | undefined;
@@ -45,6 +47,15 @@ export type ChatbotSessionSendOutcome = {
 } | {
     status: 'aborted' | 'ignored';
 };
+export type ChatbotSessionBookingOutcome = {
+    status: 'booked';
+    result: ChatbotBookingResult;
+} | {
+    status: 'error';
+    error: ChatbotSessionError;
+} | {
+    status: 'aborted' | 'ignored';
+};
 export interface ChatbotSession {
     getSnapshot(): ChatbotSessionSnapshot;
     subscribe(listener: () => void): () => void;
@@ -55,6 +66,11 @@ export interface ChatbotSession {
     retry(messageId: string): Promise<ChatbotSessionSendOutcome>;
     reset(): void;
     loadMore(): Promise<void>;
+    /**
+     * Books a held slot in the current thread. On success the receipt message (`action.type` is
+     * `booking_confirmed`) is added to `messages`; errors are returned, never thrown.
+     */
+    confirmBooking(input: ChatbotConfirmBookingInput, options?: ChatbotBookingRequestOptions): Promise<ChatbotSessionBookingOutcome>;
     consent: {
         setDecision(purpose: ChatbotLeadConsentPurpose, granted: boolean | null): void;
         acceptAll(): void;

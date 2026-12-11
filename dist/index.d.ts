@@ -6,7 +6,12 @@ export type { ChatbotErrorDescription, DescribeChatbotErrorOptions } from './err
 export { describeChatbotError } from './error-messages';
 export * from './public-types';
 export { createChatbotSession } from './session';
+export * from './booking-types';
+export { chatbotBookingOperationIds, createChatbotBookingTransport } from './booking-transport';
+export type { ChatbotBookingRequestOptions, ChatbotBookingSlotQuery, ChatbotBookingTransport, ChatbotConfirmBookingInput, ChatbotReserveBookingSlotInput } from './booking-transport';
 export * from './session-types';
+import type { ChatbotBookingReservation, ChatbotBookingResult, ChatbotBookingSlotPage, ChatbotBookingSlotSummary } from './booking-types';
+import { type ChatbotBookingRequestOptions, type ChatbotBookingSlotQuery, type ChatbotConfirmBookingInput, type ChatbotReserveBookingSlotInput } from './booking-transport';
 import { type AcquisitionTrackingSetting } from './internal/acquisition-tracking';
 import type { BaseUrlOptions } from './internal/http';
 import { type PageExperimentAssignment } from './internal/page-experiments';
@@ -192,6 +197,20 @@ export interface ChatbotClient {
         rating: ChatbotMessageRating;
         trace?: Record<string, unknown> | undefined;
     }>;
+    /** Live bookable slots of one day of the chatbot's booking meeting type (`config.booking`). */
+    listBookingSlots(input: ChatbotBookingSlotQuery, requestOptions?: ChatbotRequestOptions): Promise<ChatbotBookingSlotPage>;
+    /** The day's slot count and whether a connected calendar could not be read (`degraded`). */
+    getBookingSlotSummary(input: Omit<ChatbotBookingSlotQuery, 'cursor' | 'limit'>, requestOptions?: ChatbotRequestOptions): Promise<ChatbotBookingSlotSummary>;
+    /** Holds a slot for the visitor; the hold's id confirms the booking. */
+    reserveBookingSlot(input: ChatbotReserveBookingSlotInput, requestOptions?: ChatbotBookingRequestOptions): Promise<ChatbotBookingReservation>;
+    /**
+     * Books the held slot in the current thread (a booking offer was shown there). The reply is the
+     * persisted receipt message whose `action` is `booking_confirmed`; a retry with the same hold
+     * returns the same booking.
+     */
+    confirmBooking(input: ChatbotConfirmBookingInput & {
+        threadId?: string | undefined;
+    }, requestOptions?: ChatbotBookingRequestOptions): Promise<ChatbotBookingResult>;
     clearThread(): void;
     /**
      * Same as `clearThread()`: the next message starts a new thread. `clearThread()`,
