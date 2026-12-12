@@ -9,9 +9,7 @@ export function resolveChallengeBaseUrl(options: {
 }): string {
   if (options.challengeBaseUrl !== undefined) return options.challengeBaseUrl.replace(/\/+$/u, '');
   const api = new URL(options.baseUrl || DEFAULT_BASE_URL, DEFAULT_BASE_URL);
-  return ['api.moreflow.io', 'dev-api.moreflow.io', 'localhost', '127.0.0.1', '[::1]'].includes(
-    api.hostname
-  )
+  return ['api.moreflow.io', 'dev-api.moreflow.io', 'localhost', '127.0.0.1', '[::1]'].includes(api.hostname)
     ? api.origin
     : DEFAULT_BASE_URL;
 }
@@ -55,7 +53,7 @@ export function solveChallengeFrame(
       'border:0',
       'z-index:2147483647',
       'pointer-events:none',
-      'color-scheme:light dark'
+      'color-scheme:light dark',
     ].join(';');
     const cleanup = () => {
       clearTimeout(timer);
@@ -75,13 +73,7 @@ export function solveChallengeFrame(
     const receive = (event: MessageEvent) => {
       if (event.origin !== url.origin || event.source !== frame.contentWindow) return;
       const data: unknown = event.data;
-      if (
-        !data ||
-        typeof data !== 'object' ||
-        !('requestId' in data) ||
-        data.requestId !== nonce ||
-        !('type' in data)
-      )
+      if (!data || typeof data !== 'object' || !('requestId' in data) || data.requestId !== nonce || !('type' in data))
         return;
       if (data.type === 'moreflow.challenge.visible') {
         frame.style.pointerEvents = 'auto';

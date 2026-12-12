@@ -11,12 +11,18 @@ function normalizeEmbedSettings(record: Record<string, unknown>): ChatbotPublicE
   return {
     ...record,
     primaryColor: typeof record.primaryColor === 'string' ? record.primaryColor : undefined,
-    teaser: teaser ? {
-      ...teaser,
-      enabled: teaser.enabled === true,
-      messages: Array.isArray(teaser.messages) ? teaser.messages.filter(isRecord).flatMap((message) =>
-        typeof message.text === 'string' ? [{ ...message, text: message.text }] : []) : []
-    } : undefined
+    messageRatingsEnabled: typeof record.messageRatingsEnabled === 'boolean' ? record.messageRatingsEnabled : undefined,
+    teaser: teaser
+      ? {
+          ...teaser,
+          enabled: teaser.enabled === true,
+          messages: Array.isArray(teaser.messages)
+            ? teaser.messages
+                .filter(isRecord)
+                .flatMap((message) => (typeof message.text === 'string' ? [{ ...message, text: message.text }] : []))
+            : [],
+        }
+      : undefined,
   };
 }
 
@@ -53,7 +59,7 @@ export function normalizeChatbotConfig(value: unknown): ChatbotPublicConfig {
     ...rawSettings,
     welcomeMessage: typeof rawSettings.welcomeMessage === 'string' ? rawSettings.welcomeMessage : undefined,
     // A server without the field addresses visitors formally, the chatbot default.
-    addressForm: rawSettings.addressForm === 'informal' ? 'informal' as const : 'formal' as const
+    addressForm: rawSettings.addressForm === 'informal' ? ('informal' as const) : ('formal' as const),
   };
   const embedSettings = isRecord(record.embedSettings) ? record.embedSettings : {};
   const leadFields = Array.isArray(record.leadFields) ? record.leadFields.filter(isRecord) : [];
@@ -70,7 +76,10 @@ export function normalizeChatbotConfig(value: unknown): ChatbotPublicConfig {
     mode: stringValue(record.mode) ?? '',
     ...(accountId ? { accountId: chatbotAccountId(accountId) } : {}),
     ...(description ? { description } : {}),
-    settings: { ...settings, ...(typeof settings.welcomeMessage === 'string' ? { welcomeMessage: settings.welcomeMessage } : {}) },
+    settings: {
+      ...settings,
+      ...(typeof settings.welcomeMessage === 'string' ? { welcomeMessage: settings.welcomeMessage } : {}),
+    },
     embedSettings: normalizeEmbedSettings(embedSettings),
     leadFields,
     funnelSettings,
@@ -82,7 +91,7 @@ export function normalizeChatbotConfig(value: unknown): ChatbotPublicConfig {
     ...(Array.isArray(record.quickReplies)
       ? { quickReplies: record.quickReplies.filter((reply): reply is string => typeof reply === 'string') }
       : {}),
-    booking: normalizeChatbotPublicBooking(record.booking)
+    booking: normalizeChatbotPublicBooking(record.booking),
   };
 }
 
@@ -92,7 +101,9 @@ export function normalizeChatbotPublicConfig(value: unknown): ChatbotPublicConfi
   const experiment = experimentFromChatbotConfig(value);
   return {
     chatbot: normalizeChatbotConfig(value.chatbot),
-    ...(value.experiment === undefined ? {} : { experiment: experiment ? { key: experiment.experiment, variant: experiment.variant } : null }),
-    ...(isRecord(value.trace) ? { trace: value.trace } : {})
+    ...(value.experiment === undefined
+      ? {}
+      : { experiment: experiment ? { key: experiment.experiment, variant: experiment.variant } : null }),
+    ...(isRecord(value.trace) ? { trace: value.trace } : {}),
   };
 }

@@ -4,14 +4,14 @@ import {
   chatbotAdsConsentMode,
   chatbotAdsConsentStorageKey,
   readChatbotAdsConsent,
-  storeChatbotAdsConsent
+  storeChatbotAdsConsent,
 } from './index';
 
 describe('chatbot advertising consent mode', () => {
   it('follows the chosen source, and asks only a chatbot that reports leads to ad platforms', () => {
     const config = (adsTracking: boolean | undefined, adsConsentSource?: 'widget_prompt' | 'website_consent') => ({
       settings: { addressForm: 'formal' as const, ...(adsTracking === undefined ? {} : { adsTracking }) },
-      embedSettings: adsConsentSource ? { adsConsentSource } : {}
+      embedSettings: adsConsentSource ? { adsConsentSource } : {},
     });
     expect(chatbotAdsConsentMode(config(true, 'widget_prompt'))).toBe('widget_prompt');
     expect(chatbotAdsConsentMode(config(true))).toBe('widget_prompt');
@@ -59,7 +59,7 @@ describe('chatbot advertising consent answer', () => {
       },
       removeItem() {
         throw new Error('blocked');
-      }
+      },
     };
     expect(() => storeChatbotAdsConsent('bot-1', 'granted', blocked)).not.toThrow();
     expect(readChatbotAdsConsent('bot-1', blocked)).toBeNull();

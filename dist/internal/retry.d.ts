@@ -2,11 +2,8 @@
  * The retry timing every Moreflow SDK shares: the server's `Retry-After` delay
  * and a jittered exponential backoff that stops waiting the moment the caller aborts.
  */
-/**
- * Seconds from a `Retry-After` header: delta seconds (`120`) or an HTTP date.
- * A blank, malformed or negative value is `undefined`; a date in the past is `0`.
- */
-export declare function parseRetryAfterSeconds(header: string | null | undefined, now?: number): number | undefined;
+import { parseRetryAfterSeconds } from './retry-after.js';
+export { parseRetryAfterSeconds };
 /** A structured retry delay in seconds (for example `details.retryAfterSeconds`); anything else is `undefined`. */
 export declare function retryDelaySeconds(value: unknown): number | undefined;
 /** The server's delay from the header, else from the error details. */

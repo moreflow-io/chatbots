@@ -14,9 +14,7 @@ import { ATTRIBUTION_SDK_URL_KEYS } from './attribution';
 export type AcquisitionTrackingSetting = boolean | (() => boolean);
 
 /** Only an explicit `true`, or a function returning `true`, counts as consent. */
-export function acquisitionTrackingConsented(
-  setting: AcquisitionTrackingSetting | undefined
-): boolean {
+export function acquisitionTrackingConsented(setting: AcquisitionTrackingSetting | undefined): boolean {
   return (typeof setting === 'function' ? setting() : setting) === true;
 }
 
@@ -33,14 +31,10 @@ export interface UrlAcquisitionLocation {
 export function captureUrlAcquisitionTracking(
   location?: UrlAcquisitionLocation | undefined
 ): AcquisitionTracking | undefined {
-  const pageLocation =
-    location ?? (typeof globalThis.location === 'undefined' ? undefined : globalThis.location);
+  const pageLocation = location ?? (typeof globalThis.location === 'undefined' ? undefined : globalThis.location);
   const tracking: AcquisitionTracking = {};
   try {
-    const params = new URL(
-      pageLocation?.href ?? pageLocation?.search ?? '',
-      'https://moreflow.invalid'
-    ).searchParams;
+    const params = new URL(pageLocation?.href ?? pageLocation?.search ?? '', 'https://moreflow.invalid').searchParams;
     for (const key of ATTRIBUTION_SDK_URL_KEYS) {
       const value = params.get(key);
       if (value) tracking[key] = value;

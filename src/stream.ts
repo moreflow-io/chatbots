@@ -1,9 +1,4 @@
-import {
-  abortedError,
-  MoreflowChatbotError,
-  operationError,
-  streamIncompleteError
-} from './errors';
+import { abortedError, MoreflowChatbotError, operationError, streamIncompleteError } from './errors';
 import type { ChatbotSendResult } from './index';
 import { isRecord, stringValue } from './internal/values';
 import { asSendResult } from './booking-types';
@@ -20,9 +15,7 @@ export type ChatbotStreamEvent =
 
 function parseSseEvent(raw: string): ChatbotStreamEvent | null {
   const lines = raw.split('\n');
-  const event = stringValue(
-    lines.find((line) => line.startsWith('event:'))?.slice('event:'.length)
-  );
+  const event = stringValue(lines.find((line) => line.startsWith('event:'))?.slice('event:'.length));
   const dataText = lines
     .filter((line) => line.startsWith('data:'))
     .map((line) => line.slice('data:'.length).trimStart())
@@ -44,7 +37,7 @@ function parseSseEvent(raw: string): ChatbotStreamEvent | null {
     return {
       type: event,
       error: operationError({ responseBody: data }),
-      data
+      data,
     };
   }
   return null;
@@ -62,7 +55,7 @@ export async function* parseSse(
     throw new MoreflowChatbotError({
       message: 'The chatbot streaming response did not include a body.',
       code: 'INVALID_RESPONSE',
-      retryable: true
+      retryable: true,
     });
   }
 

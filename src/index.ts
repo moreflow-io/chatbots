@@ -6,10 +6,16 @@ import {
   configureAcquisitionTracking,
   createMemoryStorage,
   type StorageLike,
-  type TrackingCaptureOptions
+  type TrackingCaptureOptions,
 } from '@moreflow/tracking';
 import type { ChatbotLeadConsentAnswer } from './consent';
-import type { ChatbotMessageRating, ChatbotMessagesPage, ChatbotPublicConfig, ChatbotPublicConfigResponse, ChatbotSendResult } from './public-types';
+import type {
+  ChatbotMessageRating,
+  ChatbotMessagesPage,
+  ChatbotPublicConfig,
+  ChatbotPublicConfigResponse,
+  ChatbotSendResult,
+} from './public-types';
 
 export { normalizeChatbotConfig, normalizeChatbotPublicConfig } from './config';
 export type { ChatbotErrorDescription, DescribeChatbotErrorOptions } from './error-messages';
@@ -23,24 +29,29 @@ export type {
   ChatbotBookingSlotQuery,
   ChatbotBookingTransport,
   ChatbotConfirmBookingInput,
-  ChatbotReserveBookingSlotInput
+  ChatbotReserveBookingSlotInput,
 } from './booking-transport';
 export * from './session-types';
 
-import type { ChatbotBookingReservation, ChatbotBookingResult, ChatbotBookingSlotPage, ChatbotBookingSlotSummary } from './booking-types';
+import type {
+  ChatbotBookingReservation,
+  ChatbotBookingResult,
+  ChatbotBookingSlotPage,
+  ChatbotBookingSlotSummary,
+} from './booking-types';
 import {
   type ChatbotBookingRequestOptions,
   type ChatbotBookingSlotQuery,
   type ChatbotConfirmBookingInput,
   type ChatbotReserveBookingSlotInput,
-  createChatbotBookingTransport
+  createChatbotBookingTransport,
 } from './booking-transport';
 import { MoreflowChatbotError } from './errors';
 import { createChatbotIdentity, createChatbotRandomId } from './identity';
 import {
   type AcquisitionTrackingSetting,
   acquisitionTrackingConsented,
-  captureUrlAcquisitionTracking
+  captureUrlAcquisitionTracking,
 } from './internal/acquisition-tracking';
 import { validationErrorInit } from './internal/errors';
 import type { BaseUrlOptions } from './internal/http';
@@ -52,16 +63,20 @@ import {
   experimentFromChatbotConfig,
   mergeChatbotExperimentVariants,
   rememberChatbotExperiment,
-  trackChatbotExposure
+  trackChatbotExposure,
 } from './chatbot-experiments';
 import { stringValue } from './internal/values';
 import type { ChatbotStreamEvent } from './stream';
 import { chatbotOperationIds, createChatbotOperationTransport } from './operation-transport';
-export { chatbotOperationIds, createChatbotOperationTransport, normalizeChatbotOperationPayload } from './operation-transport';
+export {
+  chatbotOperationIds,
+  createChatbotOperationTransport,
+  normalizeChatbotOperationPayload,
+} from './operation-transport';
 export {
   createChatbotChallengeSession,
   createChatbotChallengeTokenProvider,
-  isChatbotChallengeError
+  isChatbotChallengeError,
 } from './challenge';
 export type { ChatbotChallengeTokenProvider } from './challenge';
 
@@ -71,7 +86,7 @@ export {
   chatbotAdsConsentMode,
   chatbotAdsConsentStorageKey,
   readChatbotAdsConsent,
-  storeChatbotAdsConsent
+  storeChatbotAdsConsent,
 } from './ads-consent';
 export type { ChatbotErrorCode, MoreflowClientErrorCode, MoreflowErrorRecovery } from './errors';
 export { chatbotStreamErrorCodes, isRetryableChatbotError, MoreflowChatbotError } from './errors';
@@ -81,18 +96,23 @@ export {
   chatbotThreadStorageKey,
   chatbotVisitorStorageKey,
   createChatbotIdentity,
-  createChatbotRandomId
+  createChatbotRandomId,
 } from './identity';
 export type { ChatbotStreamEvent } from './stream';
 export type { AcquisitionTrackingConfig, AcquisitionTrackingSetting, StorageLike };
-export {
-  captureAcquisitionTracking,
-  clearAcquisitionTracking,
-  configureAcquisitionTracking,
-  createMemoryStorage
-};
+export { captureAcquisitionTracking, clearAcquisitionTracking, configureAcquisitionTracking, createMemoryStorage };
 
 export type ChatbotOperationId = (typeof chatbotOperationIds)[keyof typeof chatbotOperationIds];
+export type ChatbotWidgetEventType = 'widget_loaded' | 'widget_opened' | 'first_message_sent';
+export interface ChatbotWidgetEventInput {
+  chatbotId: ChatbotClient['chatbotId'];
+  eventType: ChatbotWidgetEventType;
+  sessionKey: string;
+  visitorId?: string | undefined;
+  experimentKey?: string | undefined;
+  experimentVariant?: string | undefined;
+  occurredAt?: string | undefined;
+}
 export type CanonicalChatbotRecord = Record<string, unknown>;
 
 declare const chatbotAccountIdBrand: unique symbol;
@@ -138,7 +158,7 @@ const chatbotAcquisitionFieldMap = {
   oppref: 'oppref',
   fbclid: 'fbclid',
   fbp: 'fbp',
-  fbc: 'fbc'
+  fbc: 'fbc',
 } as const satisfies Record<string, keyof AcquisitionTracking>;
 
 type ChatbotAcquisitionMetadata = {
@@ -179,9 +199,7 @@ function browserContext() {
   };
 }
 
-function deviceTypeFor(
-  viewportWidth: number | undefined
-): ChatbotConversationMetadata['deviceType'] {
+function deviceTypeFor(viewportWidth: number | undefined): ChatbotConversationMetadata['deviceType'] {
   if (viewportWidth === undefined) return 'unknown';
   if (viewportWidth <= 640) return 'mobile';
   if (viewportWidth <= 1024) return 'tablet';
@@ -190,9 +208,7 @@ function deviceTypeFor(
 
 function mapChatbotAcquisitionMetadata(tracking: AcquisitionTracking): ChatbotAcquisitionMetadata {
   const metadata: ChatbotAcquisitionMetadata = {};
-  for (const chatbotKey of Object.keys(chatbotAcquisitionFieldMap) as Array<
-    keyof typeof chatbotAcquisitionFieldMap
-  >) {
+  for (const chatbotKey of Object.keys(chatbotAcquisitionFieldMap) as Array<keyof typeof chatbotAcquisitionFieldMap>) {
     const trackingKey = chatbotAcquisitionFieldMap[chatbotKey];
     const value = tracking[trackingKey];
     if (value) metadata[chatbotKey] = value;
@@ -201,22 +217,16 @@ function mapChatbotAcquisitionMetadata(tracking: AcquisitionTracking): ChatbotAc
 }
 
 function trafficSourceMetadata(tracking: AcquisitionTracking): ChatbotConversationMetadata {
-  return tracking.utm_source || tracking.gclid
-    ? { trafficSource: tracking.utm_source ?? tracking.gclid }
-    : {};
+  return tracking.utm_source || tracking.gclid ? { trafficSource: tracking.utm_source ?? tracking.gclid } : {};
 }
 
 /**
  * The metadata a send carries without tracking consent: the UTM parameters and
  * ad click ids of the page URL, read without cookies, storage or device data.
  */
-function urlChatbotMetadata(
-  location: TrackingCaptureOptions['location']
-): ChatbotConversationMetadata | undefined {
+function urlChatbotMetadata(location: TrackingCaptureOptions['location']): ChatbotConversationMetadata | undefined {
   const tracking = captureUrlAcquisitionTracking(location);
-  const metadata = tracking
-    ? { ...mapChatbotAcquisitionMetadata(tracking), ...trafficSourceMetadata(tracking) }
-    : {};
+  const metadata = tracking ? { ...mapChatbotAcquisitionMetadata(tracking), ...trafficSourceMetadata(tracking) } : {};
   return Object.keys(metadata).length > 0 ? Object.freeze(metadata) : undefined;
 }
 
@@ -224,9 +234,7 @@ function urlChatbotMetadata(
  * Reuses @moreflow/tracking's persisted acquisition capture and maps its
  * snake-case fields to the existing camel-case chatbot operation metadata contract.
  */
-export function captureChatbotMetadata(
-  options: ChatbotMetadataCaptureOptions = {}
-): ChatbotConversationMetadata {
+export function captureChatbotMetadata(options: ChatbotMetadataCaptureOptions = {}): ChatbotConversationMetadata {
   const { viewportWidth, screenWidth, screenHeight, ...trackingCapture } = options;
   const browser = browserContext();
   const referrer = trackingCapture.referrer ?? stringValue(browser.document?.referrer);
@@ -234,7 +242,7 @@ export function captureChatbotMetadata(
   const tracking = captureAcquisitionTracking({
     ...trackingCapture,
     ...(referrer ? { referrer } : {}),
-    ...(userAgent ? { userAgent } : {})
+    ...(userAgent ? { userAgent } : {}),
   });
   const width =
     numberValue(viewportWidth) ??
@@ -249,7 +257,7 @@ export function captureChatbotMetadata(
     ...trafficSourceMetadata(tracking),
     ...(width !== undefined ? { deviceType: deviceTypeFor(width) } : {}),
     ...(resolvedScreenWidth !== undefined ? { screenWidth: resolvedScreenWidth } : {}),
-    ...(resolvedScreenHeight !== undefined ? { screenHeight: resolvedScreenHeight } : {})
+    ...(resolvedScreenHeight !== undefined ? { screenHeight: resolvedScreenHeight } : {}),
   });
 }
 
@@ -285,18 +293,22 @@ export interface ChatbotOperationTransport {
     input: Record<string, unknown>,
     options?: ChatbotRequestOptions | undefined
   ): Promise<T>;
-  getPublic(chatbotId: string, options?: ChatbotRequestOptions, visitorKey?: string | undefined): Promise<ChatbotPublicConfigResponse>;
-  listMessages(input: {
-    chatbotId: string;
-    visitorId: string;
-    threadId: string;
-    cursor?: string | undefined;
-    limit?: number | undefined;
-  }, options?: ChatbotRequestOptions): Promise<ChatbotMessagesPage>;
-  sendMessage(
-    input: ChatbotSendMessageInput,
-    options?: ChatbotRequestOptions | undefined
-  ): Promise<ChatbotSendResult>;
+  getPublic(
+    chatbotId: string,
+    options?: ChatbotRequestOptions,
+    visitorKey?: string | undefined
+  ): Promise<ChatbotPublicConfigResponse>;
+  listMessages(
+    input: {
+      chatbotId: string;
+      visitorId: string;
+      threadId: string;
+      cursor?: string | undefined;
+      limit?: number | undefined;
+    },
+    options?: ChatbotRequestOptions
+  ): Promise<ChatbotMessagesPage>;
+  sendMessage(input: ChatbotSendMessageInput, options?: ChatbotRequestOptions | undefined): Promise<ChatbotSendResult>;
   listMessageRatings(input: {
     chatbotId: string;
     visitorId: string;
@@ -309,6 +321,10 @@ export interface ChatbotOperationTransport {
     messageId: string;
     rating: 'up' | 'down' | null;
   }): Promise<{ rating: ChatbotMessageRating; trace?: Record<string, unknown> | undefined }>;
+  trackWidgetEvent(
+    input: ChatbotWidgetEventInput,
+    options?: ChatbotRequestOptions | undefined
+  ): Promise<{ recorded: boolean; trace?: Record<string, unknown> | undefined }>;
   streamMessage(
     input: ChatbotSendMessageInput,
     options?: ChatbotRequestOptions | undefined
@@ -331,7 +347,6 @@ export interface CreateChatbotOperationTransportOptions extends BaseUrlOptions {
   origin?: string | undefined;
 }
 
-
 export interface ChatbotClient {
   readonly chatbotId: string;
   /** Stored on the first send; changes after `forgetVisitor()`. */
@@ -339,11 +354,14 @@ export interface ChatbotClient {
   getThreadId(): string | null;
   getConfig(options?: ChatbotRequestOptions): Promise<ChatbotPublicConfigResponse>;
   loadConfig(options?: ChatbotRequestOptions): Promise<ChatbotPublicConfig>;
-  listMessages(options?: {
-    threadId?: string | undefined;
-    cursor?: string | undefined;
-    limit?: number | undefined;
-  }, requestOptions?: ChatbotRequestOptions): Promise<ChatbotMessagesPage | null>;
+  listMessages(
+    options?: {
+      threadId?: string | undefined;
+      cursor?: string | undefined;
+      limit?: number | undefined;
+    },
+    requestOptions?: ChatbotRequestOptions
+  ): Promise<ChatbotMessagesPage | null>;
   send(
     options: Omit<ChatbotSendMessageInput, 'chatbotId' | 'visitorId' | 'threadId'> & {
       threadId?: string | undefined;
@@ -360,9 +378,7 @@ export interface ChatbotClient {
     },
     requestOptions?: ChatbotRequestOptions | undefined
   ): AsyncIterable<ChatbotStreamEvent>;
-  listMessageRatings(options?: {
-    threadId?: string | undefined;
-  }): Promise<{
+  listMessageRatings(options?: { threadId?: string | undefined }): Promise<{
     ratings: ChatbotMessageRating[];
     trace?: Record<string, unknown> | undefined;
   } | null>;
@@ -372,14 +388,20 @@ export interface ChatbotClient {
     threadId?: string | undefined;
   }): Promise<{ rating: ChatbotMessageRating; trace?: Record<string, unknown> | undefined }>;
   /** Live bookable slots of one day of the chatbot's booking meeting type (`config.booking`). */
-  listBookingSlots(input: ChatbotBookingSlotQuery, requestOptions?: ChatbotRequestOptions): Promise<ChatbotBookingSlotPage>;
+  listBookingSlots(
+    input: ChatbotBookingSlotQuery,
+    requestOptions?: ChatbotRequestOptions
+  ): Promise<ChatbotBookingSlotPage>;
   /** The day's slot count and whether a connected calendar could not be read (`degraded`). */
   getBookingSlotSummary(
     input: Omit<ChatbotBookingSlotQuery, 'cursor' | 'limit'>,
     requestOptions?: ChatbotRequestOptions
   ): Promise<ChatbotBookingSlotSummary>;
   /** Holds a slot for the visitor; the hold's id confirms the booking. */
-  reserveBookingSlot(input: ChatbotReserveBookingSlotInput, requestOptions?: ChatbotBookingRequestOptions): Promise<ChatbotBookingReservation>;
+  reserveBookingSlot(
+    input: ChatbotReserveBookingSlotInput,
+    requestOptions?: ChatbotBookingRequestOptions
+  ): Promise<ChatbotBookingReservation>;
   /**
    * Books the held slot in the current thread (a booking offer was shown there). The reply is the
    * persisted receipt message whose `action` is `booking_confirmed`; a retry with the same hold
@@ -389,6 +411,16 @@ export interface ChatbotClient {
     input: ChatbotConfirmBookingInput & { threadId?: string | undefined },
     requestOptions?: ChatbotBookingRequestOptions
   ): Promise<ChatbotBookingResult>;
+  /**
+   * Emits a privacy-safe, consent-respecting top-of-funnel lifecycle event (`widget_loaded`,
+   * `widget_opened`, `first_message_sent`) once per session. Never throws; returns `true` if recorded.
+   */
+  trackWidgetEvent(
+    eventType: ChatbotWidgetEventType,
+    requestOptions?: ChatbotRequestOptions | undefined
+  ): Promise<boolean>;
+  /** Convenience helper for `trackWidgetEvent('widget_opened')`. */
+  trackWidgetOpened(requestOptions?: ChatbotRequestOptions | undefined): Promise<boolean>;
   clearThread(): void;
   /**
    * Same as `clearThread()`: the next message starts a new thread. `clearThread()`,
@@ -428,6 +460,11 @@ export interface CreateChatbotClientOptions extends CreateChatbotOperationTransp
    * and the lead is reported as before. A function is asked on every send.
    */
   adsConsent?: AcquisitionTrackingSetting | undefined;
+  /**
+   * Emits privacy-safe top-of-funnel lifecycle events (`widget_loaded`, `widget_opened`,
+   * `first_message_sent`). Enabled by default; set to `false` to disable automatic emission.
+   */
+  lifecycleTracking?: boolean | undefined;
 }
 
 /**
@@ -445,7 +482,7 @@ function linkedAbortController(signal: AbortSignal | undefined) {
   return {
     signal: controller.signal,
     abort: () => controller.abort(),
-    release: () => signal?.removeEventListener('abort', abortFromCaller)
+    release: () => signal?.removeEventListener('abort', abortFromCaller),
   };
 }
 
@@ -453,7 +490,7 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
   const identity = createChatbotIdentity({
     chatbotId: options.chatbotId,
     ...(options.storage ? { storage: options.storage } : {}),
-    ...(options.randomId ? { randomId: options.randomId } : {})
+    ...(options.randomId ? { randomId: options.randomId } : {}),
   });
   const transport = createChatbotOperationTransport(options);
   // Created on the first booking call, so chats that never book set up no booking challenge state.
@@ -464,6 +501,36 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
   // Bumped by every reset; a send only adopts its thread while its generation is current.
   let generation = 0;
   const inFlight = new Set<() => void>();
+  const lifecycleEnabled = options.lifecycleTracking ?? typeof window !== 'undefined';
+  const nextSessionKey = () => options.randomId?.() ?? createChatbotRandomId();
+  let sessionKey: string | undefined;
+  const emittedLifecycleEvents = new Set<ChatbotWidgetEventType>();
+
+  async function emitLifecycleEvent(
+    eventType: ChatbotWidgetEventType,
+    requestOptions?: ChatbotRequestOptions | undefined
+  ): Promise<boolean> {
+    if (emittedLifecycleEvents.has(eventType)) return false;
+    emittedLifecycleEvents.add(eventType);
+    sessionKey ??= nextSessionKey();
+    const experiment = chatbotExperimentFor(identity.chatbotId);
+    const consented = acquisitionTrackingConsented(options.acquisitionTracking);
+    try {
+      const result = await transport.trackWidgetEvent(
+        {
+          chatbotId: identity.chatbotId,
+          eventType,
+          sessionKey,
+          ...(consented ? { visitorId: identity.visitorId } : {}),
+          ...(experiment ? { experimentKey: experiment.experiment, experimentVariant: experiment.variant } : {}),
+        },
+        requestOptions
+      );
+      return result.recorded;
+    } catch {
+      return false;
+    }
+  }
 
   function startOver(): void {
     generation += 1;
@@ -487,15 +554,20 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
         if (startedIn !== generation || !(error instanceof MoreflowChatbotError)) return;
         const recovery = error.recovery;
         const args = recovery?.args;
-        if (!args || recovery?.operation !== chatbotOperationIds.messagesList ||
-          args.chatbotId !== identity.chatbotId || args.visitorId !== identity.visitorId) return;
+        if (
+          !args ||
+          recovery?.operation !== chatbotOperationIds.messagesList ||
+          args.chatbotId !== identity.chatbotId ||
+          args.visitorId !== identity.visitorId
+        )
+          return;
         const threadId = stringValue(args.threadId);
         if (threadId) identity.setThreadId(threadId);
       },
       done(): void {
         linked.release();
         inFlight.delete(linked.abort);
-      }
+      },
     };
   }
 
@@ -520,7 +592,8 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
         : { ...capturedMetadata, adsConsent: acquisitionTrackingConsented(options.adsConsent) };
     identity.persistVisitor();
     const experimentVariants =
-      input.experimentVariants ?? mergeChatbotExperimentVariants(chatbotExperimentFor(identity.chatbotId), pageExperimentAssignments());
+      input.experimentVariants ??
+      mergeChatbotExperimentVariants(chatbotExperimentFor(identity.chatbotId), pageExperimentAssignments());
     // The visit the page view's pageview is linked to (docs/website-analytics.md §8.1); absent without a tracker reference.
     const visit = pageVisitReference();
     return {
@@ -532,7 +605,7 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
       clientMessageId: input.clientMessageId ?? createChatbotRandomId(),
       ...(metadata ? { metadata } : {}),
       ...(experimentVariants.length > 0 ? { experimentVariants } : {}),
-      ...(visit ? { visit } : {})
+      ...(visit ? { visit } : {}),
     };
   }
 
@@ -543,6 +616,7 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
     const experiment = experimentFromChatbotConfig(response);
     rememberChatbotExperiment(identity.chatbotId, experiment);
     if (experiment) trackChatbotExposure(identity.chatbotId, experiment);
+    if (lifecycleEnabled) void emitLifecycleEvent('widget_loaded');
     return response;
   }
 
@@ -557,25 +631,24 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
     async listMessages(listOptions = {}, requestOptions) {
       const threadId = stringValue(listOptions.threadId) ?? identity.getThreadId();
       if (!threadId) return null;
-      return transport.listMessages({
-        chatbotId: identity.chatbotId,
-        visitorId: identity.visitorId,
-        threadId,
-        ...(stringValue(listOptions.cursor) ? { cursor: stringValue(listOptions.cursor) } : {}),
-        ...(numberValue(listOptions.limit) !== undefined
-          ? { limit: numberValue(listOptions.limit) }
-          : {})
-      }, requestOptions);
+      return transport.listMessages(
+        {
+          chatbotId: identity.chatbotId,
+          visitorId: identity.visitorId,
+          threadId,
+          ...(stringValue(listOptions.cursor) ? { cursor: stringValue(listOptions.cursor) } : {}),
+          ...(numberValue(listOptions.limit) !== undefined ? { limit: numberValue(listOptions.limit) } : {}),
+        },
+        requestOptions
+      );
     },
     async send(input, requestOptions) {
       const sendInput = resolveSendInput(input);
       const request = track(requestOptions?.signal);
       try {
-        const result = await transport.sendMessage(
-          sendInput,
-          request.signal ? { signal: request.signal } : {}
-        );
+        const result = await transport.sendMessage(sendInput, request.signal ? { signal: request.signal } : {});
         request.adoptThread(result);
+        if (lifecycleEnabled) void emitLifecycleEvent('first_message_sent');
         return result;
       } catch (error) {
         request.adoptRecovery(error);
@@ -592,7 +665,10 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
           sendInput,
           request.signal ? { signal: request.signal } : {}
         )) {
-          if (event.type === 'message.complete') request.adoptThread(event.result);
+          if (event.type === 'message.complete') {
+            request.adoptThread(event.result);
+            if (lifecycleEnabled) void emitLifecycleEvent('first_message_sent');
+          }
           if (event.type === 'message.error') request.adoptRecovery(event.error);
           yield event;
         }
@@ -609,7 +685,7 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
       return transport.listMessageRatings({
         chatbotId: identity.chatbotId,
         visitorId: identity.visitorId,
-        threadId
+        threadId,
       });
     },
     async setMessageRating(input) {
@@ -618,7 +694,7 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
         throw new MoreflowChatbotError({
           message: 'A chatbot thread is required to rate a message.',
           code: 'THREAD_REQUIRED',
-          details: { field: 'threadId' }
+          details: { field: 'threadId' },
         });
       }
       return transport.setMessageRating({
@@ -626,7 +702,7 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
         visitorId: identity.visitorId,
         threadId,
         messageId: input.messageId,
-        rating: input.rating
+        rating: input.rating,
       });
     },
     listBookingSlots: (input, requestOptions) => bookingTransport().listSlots(input, requestOptions),
@@ -639,7 +715,7 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
         throw new MoreflowChatbotError({
           message: 'A chatbot thread with a booking offer is required to book.',
           code: 'THREAD_REQUIRED',
-          details: { field: 'threadId' }
+          details: { field: 'threadId' },
         });
       }
       const request = track(requestOptions.signal);
@@ -654,6 +730,8 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
         request.done();
       }
     },
+    trackWidgetEvent: (eventType, requestOptions) => emitLifecycleEvent(eventType, requestOptions),
+    trackWidgetOpened: (requestOptions) => emitLifecycleEvent('widget_opened', requestOptions),
     clearThread() {
       startOver();
       identity.clearThread();
@@ -665,6 +743,8 @@ export function createChatbotClient(options: CreateChatbotClientOptions): Chatbo
     forgetVisitor() {
       startOver();
       identity.forgetVisitor();
-    }
+      sessionKey = undefined;
+      emittedLifecycleEvents.clear();
+    },
   };
 }

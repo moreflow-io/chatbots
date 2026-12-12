@@ -12,7 +12,7 @@
 export const WEBSITE_CONVERSION_EVENTS = {
   formSubmitted: 'form_submitted',
   bookingCreated: 'booking_created',
-  chatbotLeadCreated: 'chatbot_lead_created'
+  chatbotLeadCreated: 'chatbot_lead_created',
 } as const;
 
 export type WebsiteConversionEventName = (typeof WEBSITE_CONVERSION_EVENTS)[keyof typeof WEBSITE_CONVERSION_EVENTS];
@@ -22,7 +22,10 @@ export type WebsiteConversionEventName = (typeof WEBSITE_CONVERSION_EVENTS)[keyo
  * value must be a non-empty string (the surface id). Returns whether the tracker accepted the event.
  * Never throws.
  */
-export function trackWebsiteConversion(name: WebsiteConversionEventName, properties: Readonly<Record<string, string>>): boolean {
+export function trackWebsiteConversion(
+  name: WebsiteConversionEventName,
+  properties: Readonly<Record<string, string>>
+): boolean {
   try {
     if (typeof window === 'undefined') return false;
     if (Object.values(properties).some((value) => typeof value !== 'string' || value === '')) return false;

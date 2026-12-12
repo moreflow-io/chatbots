@@ -11,7 +11,7 @@ import {
   normalizeChatbotConfig,
   normalizeChatbotPublicConfig,
   type ChatbotStreamEvent,
-  type StorageLike
+  type StorageLike,
 } from './index';
 
 const chatbotId = '3f1a9c02-5b6d-4e71-9c8a-2d4f6b8e0a13';
@@ -36,27 +36,27 @@ function controlledSseResponse(initialRecords: string[]) {
     },
     cancel() {
       state.cancelled = true;
-    }
+    },
   });
   return {
     state,
     response: new Response(body, {
       status: 200,
-      headers: { 'Content-Type': 'text/event-stream' }
+      headers: { 'Content-Type': 'text/event-stream' },
     }),
     push(record: string) {
       controller?.enqueue(encoder.encode(record));
     },
     close() {
       controller?.close();
-    }
+    },
   };
 }
 
 function operationResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify({ success: true, data }), {
     status,
-    headers: { 'Content-Type': 'application/json' }
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
@@ -66,7 +66,7 @@ describe('@moreflow/chatbots', () => {
     const first = createChatbotIdentity({
       chatbotId,
       storage,
-      randomId: () => 'visitor-1'
+      randomId: () => 'visitor-1',
     });
 
     expect(first.visitorId).toBe('visitor-1');
@@ -82,7 +82,7 @@ describe('@moreflow/chatbots', () => {
     const reloaded = createChatbotIdentity({
       chatbotId,
       storage,
-      randomId: () => 'visitor-2'
+      randomId: () => 'visitor-2',
     });
     expect(reloaded.visitorId).toBe('visitor-1');
     expect(reloaded.getThreadId()).toBe('thread-1');
@@ -101,7 +101,7 @@ describe('@moreflow/chatbots', () => {
       },
       removeItem: () => {
         throw new Error('blocked');
-      }
+      },
     };
 
     // A chatbot of its own: blocked storage diverts to the session-wide memory fallback,
@@ -110,7 +110,7 @@ describe('@moreflow/chatbots', () => {
     const identity = createChatbotIdentity({
       chatbotId: 'blocked-storage-bot',
       storage: blockedStorage,
-      randomId: () => 'generated-visitor'
+      randomId: () => 'generated-visitor',
     });
 
     expect(identity.visitorId).toBe('generated-visitor');
@@ -118,9 +118,9 @@ describe('@moreflow/chatbots', () => {
     expect(() => identity.persistVisitor()).not.toThrow();
     expect(() => identity.setThreadId('thread-1')).not.toThrow();
     expect(identity.getThreadId()).toBe('thread-1');
-    expect(
-      createChatbotIdentity({ chatbotId: 'blocked-storage-bot', storage: blockedStorage }).visitorId
-    ).toBe('generated-visitor');
+    expect(createChatbotIdentity({ chatbotId: 'blocked-storage-bot', storage: blockedStorage }).visitorId).toBe(
+      'generated-visitor'
+    );
     expect(() => identity.clearThread()).not.toThrow();
     expect(identity.getThreadId()).toBeNull();
   });
@@ -132,15 +132,15 @@ describe('@moreflow/chatbots', () => {
       mode: 'public',
       settings: {
         welcome_message: 'Legacy greeting',
-        welcomeMessage: 'Canonical greeting'
+        welcomeMessage: 'Canonical greeting',
       },
       embed_settings: {
         primary_color: '#111827',
-        primaryColor: '#f97316'
+        primaryColor: '#f97316',
       },
       lead_fields: [{ field_key: 'email_address' }],
       funnel_settings: { target_stage: 'lead' },
-      support_settings: { agent_handoff: true }
+      support_settings: { agent_handoff: true },
     });
 
     expect(config.settings).toEqual({ welcomeMessage: 'Canonical greeting', addressForm: 'formal' });
@@ -168,8 +168,8 @@ describe('@moreflow/chatbots', () => {
               embedSettings: {},
               leadFields: [],
               funnelSettings: {},
-              supportSettings: {}
-            }
+              supportSettings: {},
+            },
           });
         }
         if (url.endsWith('messages.list')) return operationResponse({ items: [], hasMore: false });
@@ -181,10 +181,10 @@ describe('@moreflow/chatbots', () => {
             threadId: 'thread-1',
             messageId: 'message-1',
             visitorId: 'visitor-1',
-            rating: 'up'
-          }
+            rating: 'up',
+          },
         });
-      }
+      },
     });
 
     await transport.getPublic(chatbotId);
@@ -196,7 +196,7 @@ describe('@moreflow/chatbots', () => {
       visitorId: 'visitor-1',
       threadId: 'thread-1',
       messageId: 'message-1',
-      rating: 'up'
+      rating: 'up',
     });
 
     expect(requests.map((request) => request.url)).toEqual([
@@ -204,7 +204,7 @@ describe('@moreflow/chatbots', () => {
       'https://api.moreflow.test/operations/chatbots.embed.messages.list',
       'https://api.moreflow.test/operations/chatbots.embed.messages.send',
       'https://api.moreflow.test/operations/chatbots.embed.messageRatings.list',
-      'https://api.moreflow.test/operations/chatbots.embed.messageRatings.set'
+      'https://api.moreflow.test/operations/chatbots.embed.messageRatings.set',
     ]);
     // The API reads the embedding origin from the Origin/Referer header, never the body.
     expect(requests[0]?.body).toEqual({ chatbotId });
@@ -219,7 +219,7 @@ describe('@moreflow/chatbots', () => {
       fetchImpl: async (_input, init) => {
         inits.push(init ?? {});
         return operationResponse({ threadId: 'thread-1' });
-      }
+      },
     });
     const controller = new AbortController();
 
@@ -241,7 +241,7 @@ describe('@moreflow/chatbots', () => {
       fetchImpl: async (_input, init) => {
         controller.abort();
         throw init?.signal?.reason;
-      }
+      },
     });
 
     const failure = await client
@@ -261,11 +261,12 @@ describe('@moreflow/chatbots', () => {
       randomId: () => 'visitor-1',
       baseUrl: 'https://api.moreflow.test',
       acquisitionTracking: true,
+      lifecycleTracking: false,
       trackingCapture: () => ({ utmSource: 'newsletter' }),
       fetchImpl: async (_input, init) => {
         requestBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
         return operationResponse({ threadId: 'thread-adopted', response: 'Hi there' });
-      }
+      },
     });
 
     const first = await client.send({ message: 'Hello' });
@@ -276,7 +277,7 @@ describe('@moreflow/chatbots', () => {
       chatbotId,
       visitorId: 'visitor-1',
       message: 'Hello',
-      metadata: { utmSource: 'newsletter' }
+      metadata: { utmSource: 'newsletter' },
     });
 
     await client.send({ message: 'A second message' });
@@ -290,23 +291,20 @@ describe('@moreflow/chatbots', () => {
   it('marks temporary operation failures retryable and preserves surfaced operation errors', async () => {
     const temporary = createChatbotOperationTransport({
       fetchImpl: async () =>
-        new Response(
-          JSON.stringify({ error: { code: 'TEMPORARY_FAILURE', message: 'Try again' } }),
-          {
-            status: 503,
-            headers: { 'Content-Type': 'application/json' }
-          }
-        )
+        new Response(JSON.stringify({ error: { code: 'TEMPORARY_FAILURE', message: 'Try again' } }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        }),
     });
     const surfaced = createChatbotOperationTransport({
       fetchImpl: async () =>
         new Response(
           JSON.stringify({
             success: false,
-            error: { code: 'ORIGIN_NOT_ALLOWED', message: 'This origin is not allowed.' }
+            error: { code: 'ORIGIN_NOT_ALLOWED', message: 'This origin is not allowed.' },
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } }
-        )
+        ),
     });
 
     await expect(temporary.getPublic(chatbotId)).rejects.toMatchObject({
@@ -314,12 +312,12 @@ describe('@moreflow/chatbots', () => {
       status: 503,
       code: 'TEMPORARY_FAILURE',
       retryable: true,
-      responseBody: { error: { code: 'TEMPORARY_FAILURE', message: 'Try again' } }
+      responseBody: { error: { code: 'TEMPORARY_FAILURE', message: 'Try again' } },
     });
     await expect(surfaced.getPublic(chatbotId)).rejects.toMatchObject({
       name: 'MoreflowChatbotError',
       code: 'ORIGIN_NOT_ALLOWED',
-      retryable: false
+      retryable: false,
     });
 
     try {
@@ -334,14 +332,14 @@ describe('@moreflow/chatbots', () => {
     const storage = createMemoryStorage();
     const metadata = captureChatbotMetadata({
       location: {
-        href: 'https://customer.example/pricing?utm_source=google&utm_campaign=launch&gclid=click-1&utm_campaignid=campaign-1&gad_campaignid=campaign-2&gad_source=1'
+        href: 'https://customer.example/pricing?utm_source=google&utm_campaign=launch&gclid=click-1&utm_campaignid=campaign-1&gad_campaignid=campaign-2&gad_source=1',
       },
       referrer: 'https://search.example/',
       userAgent: 'Vitest browser',
       viewportWidth: 375,
       screenWidth: 390,
       screenHeight: 844,
-      storage
+      storage,
     });
 
     expect(metadata).toMatchObject({
@@ -355,13 +353,13 @@ describe('@moreflow/chatbots', () => {
       gclid: 'click-1',
       deviceType: 'mobile',
       screenWidth: 390,
-      screenHeight: 844
+      screenHeight: 844,
     });
 
     const later = captureChatbotMetadata({
       location: { href: 'https://customer.example/about' },
       viewportWidth: 1200,
-      storage
+      storage,
     });
     expect(later.gclid).toBe('click-1');
     expect(later.utmSource).toBe('google');
@@ -384,7 +382,7 @@ describe('@moreflow/chatbots', () => {
         return new Promise<Response>((resolve) => {
           reply = resolve;
         });
-      }
+      },
     });
     storage.setItem(`moreflow_chat_thread_${chatbotId}_visitor-1`, 'thread-old');
 
@@ -404,7 +402,8 @@ describe('@moreflow/chatbots', () => {
       chatbotId,
       storage: createMemoryStorage(),
       randomId: () => 'visitor-1',
-      fetchImpl: async () => operationResponse({ threadId: `thread-${++threadNumber}` })
+      lifecycleTracking: false,
+      fetchImpl: async () => operationResponse({ threadId: `thread-${++threadNumber}` }),
     });
 
     await client.send({ message: 'Hello' });
@@ -425,7 +424,7 @@ describe('@moreflow/chatbots', () => {
       fetchImpl: () =>
         new Promise<Response>((resolve) => {
           reply = resolve;
-        })
+        }),
     });
 
     const pending = client.send({ message: 'Hello' });
@@ -438,19 +437,17 @@ describe('@moreflow/chatbots', () => {
   });
 
   it('aborts a stream on reset before its complete event can adopt the thread', async () => {
-    const stream = controlledSseResponse([
-      sseRecord('message.start', { chatbotId, visitorId: 'visitor-1' })
-    ]);
+    const stream = controlledSseResponse([sseRecord('message.start', { chatbotId, visitorId: 'visitor-1' })]);
     const client = createChatbotClient({
       chatbotId,
       storage: createMemoryStorage(),
       randomId: () => 'visitor-1',
-      fetchImpl: async () => stream.response
+      fetchImpl: async () => stream.response,
     });
 
     const iterator = client.sendStream({ message: 'Hello' })[Symbol.asyncIterator]();
     await expect(iterator.next()).resolves.toMatchObject({
-      value: { type: 'message.start' }
+      value: { type: 'message.start' },
     });
     // Resetting cancels the body, so the complete event the server would send never arrives.
     client.reset();
@@ -471,12 +468,12 @@ describe('@moreflow/chatbots', () => {
       trackingCapture: {
         location: { href: 'https://example.test/?utm_source=google' },
         storage,
-        persistenceKey: 'site:acquisition'
+        persistenceKey: 'site:acquisition',
       },
       fetchImpl: async (_input, init) => {
         bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
         return operationResponse({ threadId: 'thread-1' });
-      }
+      },
     });
 
     await client.send({ message: 'Hello' });
@@ -498,13 +495,19 @@ describe('@moreflow/chatbots', () => {
       randomId: () => 'visitor-1',
       trackingCapture: { location: { href: 'https://example.test/?utm_source=google' } },
       adsConsent: () => granted,
-      fetchImpl
+      lifecycleTracking: false,
+      fetchImpl,
     });
 
     await client.send({ message: 'Hello' });
     granted = true;
     await client.send({ message: 'Again', metadata: { utmSource: 'manual' } });
-    const unset = createChatbotClient({ chatbotId, storage: createMemoryStorage(), randomId: () => 'visitor-2', fetchImpl });
+    const unset = createChatbotClient({
+      chatbotId,
+      storage: createMemoryStorage(),
+      randomId: () => 'visitor-2',
+      fetchImpl,
+    });
     await unset.send({ message: 'Hello' });
 
     expect(bodies[0]?.metadata).toEqual({ utmSource: 'google', trafficSource: 'google', adsConsent: false });
@@ -520,7 +523,7 @@ describe('@moreflow/chatbots', () => {
       'event: message.delta\n',
       `data: ${JSON.stringify({ delta: 'Hello ' })}\n\n`,
       'event: message.complete\n',
-      `data: ${JSON.stringify({ threadId: 'thread-streamed', response: 'Hello there' })}\n\n`
+      `data: ${JSON.stringify({ threadId: 'thread-streamed', response: 'Hello there' })}\n\n`,
     ].join('');
     const client = createChatbotClient({
       chatbotId,
@@ -529,8 +532,8 @@ describe('@moreflow/chatbots', () => {
       fetchImpl: async () =>
         new Response(body, {
           status: 200,
-          headers: { 'Content-Type': 'text/event-stream' }
-        })
+          headers: { 'Content-Type': 'text/event-stream' },
+        }),
     });
 
     const events: string[] = [];
@@ -542,13 +545,13 @@ describe('@moreflow/chatbots', () => {
   it('cancels the response body when the consumer stops reading early', async () => {
     const stream = controlledSseResponse([
       sseRecord('message.start', { chatbotId }),
-      sseRecord('message.delta', { delta: 'Hel' })
+      sseRecord('message.delta', { delta: 'Hel' }),
     ]);
     const client = createChatbotClient({
       chatbotId,
       storage: createMemoryStorage(),
       randomId: () => 'visitor-1',
-      fetchImpl: async () => stream.response
+      fetchImpl: async () => stream.response,
     });
 
     const events: string[] = [];
@@ -568,15 +571,12 @@ describe('@moreflow/chatbots', () => {
       chatbotId,
       storage: createMemoryStorage(),
       randomId: () => 'visitor-1',
-      fetchImpl: async () => stream.response
+      fetchImpl: async () => stream.response,
     });
 
     const events: string[] = [];
     const failure = await (async () => {
-      for await (const event of client.sendStream(
-        { message: 'Hello' },
-        { signal: controller.signal }
-      )) {
+      for await (const event of client.sendStream({ message: 'Hello' }, { signal: controller.signal })) {
         events.push(event.type);
         // The next read is pending on a stream that never sends more data.
         setTimeout(() => controller.abort(), 0);
@@ -586,7 +586,7 @@ describe('@moreflow/chatbots', () => {
     expect(events).toEqual(['message.start']);
     expect(failure).toMatchObject({
       name: 'MoreflowChatbotError',
-      code: chatbotStreamErrorCodes.aborted
+      code: chatbotStreamErrorCodes.aborted,
     });
     expect(stream.state.cancelled).toBe(true);
   });
@@ -594,7 +594,7 @@ describe('@moreflow/chatbots', () => {
   it('throws STREAM_INCOMPLETE when the stream ends without a terminal event', async () => {
     const stream = controlledSseResponse([
       sseRecord('message.start', { chatbotId }),
-      sseRecord('message.delta', { delta: 'Hello ' })
+      sseRecord('message.delta', { delta: 'Hello ' }),
     ]);
     stream.close();
     const storage = createMemoryStorage();
@@ -602,7 +602,7 @@ describe('@moreflow/chatbots', () => {
       chatbotId,
       storage,
       randomId: () => 'visitor-1',
-      fetchImpl: async () => stream.response
+      fetchImpl: async () => stream.response,
     });
 
     const events: string[] = [];
@@ -614,7 +614,7 @@ describe('@moreflow/chatbots', () => {
     expect(failure).toBeInstanceOf(MoreflowChatbotError);
     expect(failure).toMatchObject({
       code: chatbotStreamErrorCodes.incomplete,
-      retryable: false
+      retryable: false,
     });
     expect(client.getThreadId()).toBeNull();
   });
@@ -624,14 +624,14 @@ describe('@moreflow/chatbots', () => {
       sseRecord('message.start', { chatbotId }),
       sseRecord('message.error', {
         code: 'CHATBOT_CONSENT_REQUIRED',
-        message: 'Consent is required.'
-      })
+        message: 'Consent is required.',
+      }),
     ]);
     const client = createChatbotClient({
       chatbotId,
       storage: createMemoryStorage(),
       randomId: () => 'visitor-1',
-      fetchImpl: async () => stream.response
+      fetchImpl: async () => stream.response,
     });
 
     const events: ChatbotStreamEvent[] = [];
@@ -642,7 +642,7 @@ describe('@moreflow/chatbots', () => {
     expect(terminal?.type === 'message.error' ? terminal.error : undefined).toMatchObject({
       name: 'MoreflowChatbotError',
       code: 'CHATBOT_CONSENT_REQUIRED',
-      message: 'Consent is required.'
+      message: 'Consent is required.',
     });
     expect(stream.state.cancelled).toBe(true);
   });
@@ -671,20 +671,18 @@ describe('@moreflow/chatbots family conventions', () => {
               code: 'CHATBOT_CONSENT_REQUIRED',
               message: 'Consent is required.',
               context: { required: [] },
-              recovery: { operation: 'chatbots.embed.messages.send', args: { consent: [] } }
-            }
+              recovery: { operation: 'chatbots.embed.messages.send', args: { consent: [] } },
+            },
           }),
           { status: 200 }
         );
-      }
+      },
     });
 
-    await expect(
-      transport.sendMessage({ chatbotId: 'bot-1', message: 'Hi' })
-    ).rejects.toMatchObject({
+    await expect(transport.sendMessage({ chatbotId: 'bot-1', message: 'Hi' })).rejects.toMatchObject({
       code: 'CHATBOT_CONSENT_REQUIRED',
       details: { required: [] },
-      recovery: { operation: 'chatbots.embed.messages.send', args: { consent: [] } }
+      recovery: { operation: 'chatbots.embed.messages.send', args: { consent: [] } },
     });
     expect(urls).toEqual(['https://api.moreflow.io/operations/chatbots.embed.messages.send']);
   });

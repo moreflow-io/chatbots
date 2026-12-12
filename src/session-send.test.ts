@@ -10,7 +10,7 @@ function streamingClient(result: ChatbotSendResult): ChatbotClient {
     async *sendStream() {
       yield { type: 'message.complete', result };
     },
-    send: vi.fn()
+    send: vi.fn(),
   } as unknown as ChatbotClient;
 }
 
@@ -22,7 +22,12 @@ describe('a chatbot message that links a CRM contact identifies the visitor (web
   it('passes the linked client id to the tracker identify', async () => {
     const identify = vi.fn(() => true);
     vi.stubGlobal('window', { moreflowAnalytics: { identify } });
-    const result = await sendSessionMessage(streamingClient({ response: 'hi', clientId: clientId as ChatbotSendResult['clientId'] }), { message: 'x' } as never, {}, () => undefined);
+    const result = await sendSessionMessage(
+      streamingClient({ response: 'hi', clientId: clientId as ChatbotSendResult['clientId'] }),
+      { message: 'x' } as never,
+      {},
+      () => undefined
+    );
     expect(result.response).toBe('hi');
     expect(identify).toHaveBeenCalledExactlyOnceWith(clientId);
   });
@@ -34,7 +39,12 @@ describe('a chatbot message that links a CRM contact identifies the visitor (web
     expect(identify).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
     await expect(
-      sendSessionMessage(streamingClient({ clientId: clientId as ChatbotSendResult['clientId'] }), { message: 'x' } as never, {}, () => undefined)
+      sendSessionMessage(
+        streamingClient({ clientId: clientId as ChatbotSendResult['clientId'] }),
+        { message: 'x' } as never,
+        {},
+        () => undefined
+      )
     ).resolves.toMatchObject({ clientId });
   });
 });

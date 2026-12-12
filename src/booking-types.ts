@@ -126,7 +126,13 @@ export interface ChatbotBookingResult {
 
 const phoneFields: readonly ChatbotBookingPhoneField[] = ['required', 'optional', 'hidden'];
 const locationTypes: readonly ChatbotMeetingLocationType[] = [
-  'physical', 'phone', 'google_meet', 'microsoft_teams', 'fahrplan', 'custom_link', 'moreflow_room'
+  'physical',
+  'phone',
+  'google_meet',
+  'microsoft_teams',
+  'fahrplan',
+  'custom_link',
+  'moreflow_room',
 ];
 
 function locationType(value: unknown): ChatbotMeetingLocationType | null {
@@ -166,7 +172,7 @@ export function chatbotMessageAction(value: unknown): ChatbotMessageAction | nul
       startsAt,
       endsAt,
       timezone: stringValue(value.timezone) ?? 'UTC',
-      locationType: locationType(value.locationType)
+      locationType: locationType(value.locationType),
     };
   }
   return null;
@@ -196,7 +202,7 @@ export function normalizeChatbotPublicBooking(value: unknown): ChatbotPublicBook
       return id && en && de ? [{ id, text: { en, de }, required: checkbox.required === true }] : [];
     }),
     previewDays: numberOrNull(value.previewDays),
-    privacyPolicyUrl: stringValue(value.privacyPolicyUrl) ?? null
+    privacyPolicyUrl: stringValue(value.privacyPolicyUrl) ?? null,
   };
 }
 
@@ -204,7 +210,9 @@ export function normalizeChatbotPublicBooking(value: unknown): ChatbotPublicBook
  * The phone field the booking form shows: a phone-call meeting always requires the number, and a
  * meeting type without the setting asks for it as required (the scheduling default).
  */
-export function chatbotBookingPhoneField(booking: Pick<ChatbotPublicBooking, 'bookingPhoneField' | 'locationType'>): ChatbotBookingPhoneField {
+export function chatbotBookingPhoneField(
+  booking: Pick<ChatbotPublicBooking, 'bookingPhoneField' | 'locationType'>
+): ChatbotBookingPhoneField {
   if (booking.locationType === 'phone') return 'required';
   return booking.bookingPhoneField ?? 'required';
 }
@@ -234,7 +242,7 @@ export function asBookingSlotSummary(value: unknown): ChatbotBookingSlotSummary 
     slotCount: numberOrNull(record.slotCount) ?? 0,
     degraded: record.degraded === true,
     externalCalendarAvailability:
-      availability === 'available' || availability === 'degraded' ? availability : 'not_required'
+      availability === 'available' || availability === 'degraded' ? availability : 'not_required',
   };
 }
 
@@ -246,7 +254,7 @@ export function asBookingReservation(value: unknown): ChatbotBookingReservation 
     endsAt: stringValue(record.endsAt) ?? '',
     timezone: stringValue(record.timezone) ?? 'UTC',
     status: stringValue(record.status) ?? 'held',
-    expiresAt: stringValue(record.expiresAt) ?? null
+    expiresAt: stringValue(record.expiresAt) ?? null,
   };
 }
 

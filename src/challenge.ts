@@ -26,8 +26,8 @@ export function createChatbotChallengeTokenProvider(
         new MoreflowChatbotError({
           code: 'TURNSTILE_VERIFICATION_UNAVAILABLE',
           message: 'Bot verification is temporarily unavailable.',
-          retryable: true
-        })
+          retryable: true,
+        }),
     });
   };
 }
@@ -58,7 +58,7 @@ export function createChatbotChallengeSession(options: ChatbotChallengeOptions =
       const token = await freshChatbotChallengeToken(options, chatbotId, signal);
       if (!token) required.delete(key(chatbotId));
       return token;
-    }
+    },
   };
 }
 
@@ -72,7 +72,7 @@ export function freshChatbotChallengeToken(
     options.getChallengeToken ??
     createChatbotChallengeTokenProvider({
       baseUrl: challengeBaseUrl,
-      title: options.challengeTitle
+      title: options.challengeTitle,
     })
   )({ chatbotId, action: 'chatbot_message', signal });
 }

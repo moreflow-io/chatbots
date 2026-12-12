@@ -81,7 +81,7 @@ export function createExperimentRegistry() {
     },
     get(id: string): PageExperimentAssignment | undefined {
       return assignments.get(id);
-    }
+    },
   };
 }
 

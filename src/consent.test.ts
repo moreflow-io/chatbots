@@ -7,7 +7,7 @@ import {
   createMemoryStorage,
   MoreflowChatbotError,
   missingRequiredChatbotLeadConsent,
-  normalizeChatbotConfig
+  normalizeChatbotConfig,
 } from './index';
 
 const chatbotId = '3f1a9c02-5b6d-4e71-9c8a-2d4f6b8e0a13';
@@ -15,13 +15,13 @@ const marketing: ChatbotLeadConsentRequest = {
   purpose: 'marketing_email',
   text: 'Send me offers by email.',
   wordingVersion: `chatbot:${chatbotId}:b3bd1f8b8bb0`,
-  required: true
+  required: true,
 };
 const tracking: ChatbotLeadConsentRequest = {
   purpose: 'email_tracking',
   text: 'Track whether you open our emails.',
   wordingVersion: `chatbot:${chatbotId}:0a1b2c3d4e5f`,
-  required: false
+  required: false,
 };
 
 describe('lead consent', () => {
@@ -30,7 +30,11 @@ describe('lead consent', () => {
       id: chatbotId,
       name: 'Assistant',
       mode: 'funnel',
-      lead_consent: [marketing, { purpose: 'unknown', text: 'x', wordingVersion: 'v' }, { ...tracking, required: 'yes' }]
+      lead_consent: [
+        marketing,
+        { purpose: 'unknown', text: 'x', wordingVersion: 'v' },
+        { ...tracking, required: 'yes' },
+      ],
     });
     expect(config.leadConsent).toEqual([marketing, tracking]);
     expect(normalizeChatbotConfig({ id: chatbotId }).leadConsent).toEqual([]);
@@ -53,13 +57,13 @@ describe('lead consent', () => {
     const required = new MoreflowChatbotError({
       message: 'The visitor must agree to the required consent before chatting.',
       code: 'CHATBOT_CONSENT_REQUIRED',
-      details: { required: [marketing] }
+      details: { required: [marketing] },
     });
     expect(chatbotLeadConsentFromError(required)).toEqual([marketing]);
     const changed = new MoreflowChatbotError({
       message: 'The consent text changed since it was loaded.',
       code: 'CHATBOT_CONSENT_WORDING_CHANGED',
-      details: marketing
+      details: marketing,
     });
     expect(chatbotLeadConsentFromError(changed)).toEqual([marketing]);
     expect(chatbotLeadConsentFromError(new MoreflowChatbotError({ message: 'x', code: 'NOT_FOUND' }))).toEqual([]);
@@ -75,15 +79,15 @@ describe('lead consent', () => {
           error: {
             code: 'CHATBOT_CONSENT_REQUIRED',
             message: 'The visitor must agree to the required consent before chatting.',
-            details: { required: [marketing] }
-          }
+            details: { required: [marketing] },
+          },
         }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       ),
       new Response(JSON.stringify({ success: true, data: { threadId: 'thread-1', response: 'Hi.' } }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' }
-      })
+        headers: { 'Content-Type': 'application/json' },
+      }),
     ];
     const client = createChatbotClient({
       chatbotId,
@@ -93,7 +97,7 @@ describe('lead consent', () => {
       fetchImpl: async (_url, init) => {
         bodies.push(JSON.parse(String(init?.body)));
         return responses.shift()!;
-      }
+      },
     });
 
     const refused = await client.send({ message: 'Hello' }).catch((error: unknown) => error);

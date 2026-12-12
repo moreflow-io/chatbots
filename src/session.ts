@@ -4,8 +4,9 @@ import { MoreflowChatbotError } from './errors';
 import { createChatbotRandomId } from './identity';
 import type { ChatbotClient } from './index';
 import type { ChatbotMessage, ChatbotPublicConfig } from './public-types';
-import { sessionConsent, sessionConsentAnswers } from './session-consent';
 import { confirmSessionBooking, messagesWithBookingReceipt } from './session-booking';
+import { sessionConsent, sessionConsentAnswers } from './session-consent';
+import { rateSessionMessage, ratingsRecordFromList, withMessageRating } from './session-ratings';
 import { sendSessionMessage } from './session-send';
 import type {
   ChatbotSession,
@@ -29,6 +30,7 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
   const controllers = new Set<AbortController>();
   let generation = 0;
   let initialized = false;
+  let confirmedRatings: ChatbotSessionSnapshot['ratings'] = {};
   let initialLoad: Promise<void> | undefined;
   let cursor: string | undefined;
   let forceConsent = false;
@@ -37,6 +39,8 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
     status: 'loading',
     config: null,
     messages: [],
+    ratings: {},
+    pendingRatings: {},
     error: null,
     hasMore: false,
     loadingMore: false,
@@ -97,10 +101,23 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
         update({ config, consent, messages: welcome(config) });
         const page = await client.listMessages({ limit: options.pageSize ?? 50 }, { signal: controller.signal });
         if (startedIn !== generation) return;
+        let ratings: Readonly<Record<string, 'up' | 'down'>> = {};
+        if (client.getThreadId() && config.embedSettings.messageRatingsEnabled !== false) {
+          try {
+            const ratingList = await client.listMessageRatings();
+            ratings = ratingsRecordFromList(ratingList?.ratings ?? []);
+          } catch {
+            // Ratings are non-critical; keep the conversation usable if listing fails.
+          }
+        }
+        if (startedIn !== generation) return;
+        confirmedRatings = ratings;
         cursor = page?.nextCursor;
         initialized = true;
         update({
           messages: page?.items.length ? historyMessages(page.items) : welcome(config),
+          ratings,
+          pendingRatings: {},
           hasMore: page?.hasMore ?? false,
           status: idleStatus(),
         });
@@ -243,12 +260,15 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
     reset() {
       abort();
       client.reset();
+      confirmedRatings = {};
       retries.clear();
       cursor = undefined;
       forceConsent = false;
       const consent = sessionConsent(snapshot.config?.leadConsent ?? [], {}, false, false);
       update({
         messages: welcome(snapshot.config),
+        ratings: {},
+        pendingRatings: {},
         consent,
         error: null,
         hasMore: false,
@@ -303,6 +323,26 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
         update({ messages: messagesWithBookingReceipt(snapshot.messages, outcome.result) });
       return outcome;
     },
+    async rateMessage(messageId, rating) {
+      if (!snapshot.config || snapshot.config.embedSettings.messageRatingsEnabled === false) {
+        return { status: 'ignored' };
+      }
+      const startedIn = generation;
+      return rateSessionMessage({
+        client,
+        messageId,
+        rating,
+        getRatings: () => snapshot.ratings,
+        getPendingRatings: () => snapshot.pendingRatings,
+        updateRatings: (ratings) => update({ ratings }),
+        confirmRating: (value) => {
+          confirmedRatings = withMessageRating(confirmedRatings, messageId, value);
+        },
+        updatePending: (pendingRatings) => update({ pendingRatings }),
+        isCurrent: () => startedIn === generation,
+        describeError,
+      });
+    },
     consent: {
       setDecision(purpose, granted) {
         if (
@@ -341,8 +381,12 @@ export function createChatbotSession(client: ChatbotClient, options: ChatbotSess
         return true;
       },
     },
+    trackWidgetOpened() {
+      return client.trackWidgetOpened();
+    },
     dispose() {
       abort();
+      if (Object.keys(snapshot.pendingRatings).length) update({ ratings: confirmedRatings, pendingRatings: {} });
       if (snapshot.status === 'sending')
         update({
           status: idleStatus(),

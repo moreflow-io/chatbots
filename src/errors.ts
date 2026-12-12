@@ -3,7 +3,7 @@ import {
   type MoreflowClientErrorCode,
   type MoreflowErrorInit,
   MoreflowSdkError,
-  operationErrorInit
+  operationErrorInit,
 } from './internal/errors';
 import { retryAfterSecondsFrom } from './internal/retry';
 
@@ -70,7 +70,7 @@ export class MoreflowChatbotError extends MoreflowSdkError<ChatbotErrorCode> {
 /** Codes the SDK itself raises for a send that was cancelled or whose stream was cut off. */
 export const chatbotStreamErrorCodes = {
   aborted: 'ABORTED',
-  incomplete: 'STREAM_INCOMPLETE'
+  incomplete: 'STREAM_INCOMPLETE',
 } as const;
 
 /** The caller's AbortSignal fired; the request or stream was cancelled on purpose. */
@@ -87,7 +87,7 @@ export function streamIncompleteError(cause?: unknown): MoreflowChatbotError {
     message: 'The chatbot response stream ended before the reply was complete.',
     code: chatbotStreamErrorCodes.incomplete,
     retryable: false,
-    ...(cause !== undefined ? { cause } : {})
+    ...(cause !== undefined ? { cause } : {}),
   });
 }
 
@@ -104,6 +104,6 @@ export function operationError(options: {
 }): MoreflowChatbotError {
   return new MoreflowChatbotError({
     ...operationErrorInit({ ...options, fallbackMessage: 'The chatbot operation request failed' }),
-    retryAfter: options.retryAfter
+    retryAfter: options.retryAfter,
   });
 }

@@ -1,16 +1,6 @@
 // Generated from packages/sdk-internal/src/attribution.ts by `bun run sync:sdk-internal`; edit that file instead.
 // Generated from types/attribution.ts by `bun run sync:sdk-internal`; edit that file instead.
-
-
-
-export type AttributionChannel =
-  | 'form'
-  | 'chatbot'
-  | 'meeting'
-  | 'website'
-  | 'product'
-  | 'manual';
-
+export type AttributionChannel = 'form' | 'chatbot' | 'meeting' | 'website' | 'product' | 'manual';
 
 export type AttributionTouchpoint = {
   source?: string | undefined;
@@ -32,7 +22,6 @@ export type AttributionTouchpoint = {
   referrer?: string | undefined;
   timestamp: string;
 };
-
 
 export type AttributionSnapshot = {
   visitorId?: string | undefined;
@@ -84,7 +73,7 @@ export const ATTRIBUTION_EMAIL_CAMPAIGN_KEY = 'mf_ecid' as const;
 export const ATTRIBUTION_CAMPAIGN_TOKEN_KEYS = [
   ATTRIBUTION_CAMPAIGN_ID_KEY,
   ATTRIBUTION_MARKETING_LINK_KEY,
-  ATTRIBUTION_EMAIL_CAMPAIGN_KEY
+  ATTRIBUTION_EMAIL_CAMPAIGN_KEY,
 ] as const;
 /** Google Ads auto-tagging source parameter. */
 export const ATTRIBUTION_GOOGLE_SOURCE_KEY = 'gad_source' as const;
@@ -101,7 +90,7 @@ export const ATTRIBUTION_CLICK_ID_PLATFORMS = {
   /** OpenAI Ads (ChatGPT Ads) click reference, forwarded unmodified to the Conversions API. */
   oppref: 'openai',
   msclkid: 'microsoft',
-  li_fat_id: 'linkedin'
+  li_fat_id: 'linkedin',
 } as const satisfies Record<string, AttributionAdPlatform>;
 export type AttributionClickIdKey = keyof typeof ATTRIBUTION_CLICK_ID_PLATFORMS;
 export const ATTRIBUTION_CLICK_ID_KEYS = Object.keys(ATTRIBUTION_CLICK_ID_PLATFORMS) as AttributionClickIdKey[];
@@ -110,7 +99,7 @@ export const ATTRIBUTION_CLICK_ID_KEYS = Object.keys(ATTRIBUTION_CLICK_ID_PLATFO
 export const ATTRIBUTION_AD_COOKIE_PLATFORMS = {
   fbp: 'meta',
   fbc: 'meta',
-  ttp: 'tiktok'
+  ttp: 'tiktok',
 } as const satisfies Record<string, AttributionAdPlatform>;
 export type AttributionAdCookieKey = keyof typeof ATTRIBUTION_AD_COOKIE_PLATFORMS;
 
@@ -149,7 +138,9 @@ export function attributionPlatformKeys(platform: AttributionAdPlatform): string
   return [...attributionClickIdKeys([platform]), ...cookies, ...googleParams];
 }
 
-type CamelCaseKey<S extends string> = S extends `${infer Head}_${infer Tail}` ? `${Head}${Capitalize<CamelCaseKey<Tail>>}` : S;
+type CamelCaseKey<S extends string> = S extends `${infer Head}_${infer Tail}`
+  ? `${Head}${Capitalize<CamelCaseKey<Tail>>}`
+  : S;
 
 /**
  * The click ids, ad cookies and Google source a CRM client stores, as its camelCase fields
@@ -166,8 +157,10 @@ export const ATTRIBUTION_CLIENT_FIELDS = [
   'fbc',
   'ttclid',
   'ttp',
-  'oppref'
-] as const satisfies readonly CamelCaseKey<AttributionClickIdKey | AttributionAdCookieKey | typeof ATTRIBUTION_GOOGLE_SOURCE_KEY>[];
+  'oppref',
+] as const satisfies readonly CamelCaseKey<
+  AttributionClickIdKey | AttributionAdCookieKey | typeof ATTRIBUTION_GOOGLE_SOURCE_KEY
+>[];
 export type AttributionClientField = (typeof ATTRIBUTION_CLIENT_FIELDS)[number];
 
 /** Every key of the vocabulary: UTMs, the campaign tokens, Google parameters, click ids and ad cookies. */
@@ -176,7 +169,7 @@ export const ATTRIBUTION_VOCABULARY: ReadonlySet<string> = new Set<string>([
   ...ATTRIBUTION_CAMPAIGN_TOKEN_KEYS,
   ...ATTRIBUTION_GOOGLE_AD_PARAM_KEYS,
   ...ATTRIBUTION_CLICK_ID_KEYS,
-  ...(Object.keys(ATTRIBUTION_AD_COOKIE_PLATFORMS) as AttributionAdCookieKey[])
+  ...(Object.keys(ATTRIBUTION_AD_COOKIE_PLATFORMS) as AttributionAdCookieKey[]),
 ]);
 
 /**
@@ -185,7 +178,7 @@ export const ATTRIBUTION_VOCABULARY: ReadonlySet<string> = new Set<string>([
  */
 export const ATTRIBUTION_ANALYTICS_TRACKER_KEYS = [
   ...ATTRIBUTION_UTM_KEYS,
-  ...attributionClickIdKeys(ATTRIBUTION_CONVERSION_PLATFORMS)
+  ...attributionClickIdKeys(ATTRIBUTION_CONVERSION_PLATFORMS),
 ] as const;
 
 /**
@@ -197,7 +190,7 @@ export const ATTRIBUTION_SDK_URL_KEYS = [
   ...ATTRIBUTION_UTM_KEYS,
   ...ATTRIBUTION_CAMPAIGN_TOKEN_KEYS,
   ...ATTRIBUTION_GOOGLE_AD_PARAM_KEYS,
-  ...attributionClickIdKeys(ATTRIBUTION_CONVERSION_PLATFORMS)
+  ...attributionClickIdKeys(ATTRIBUTION_CONVERSION_PLATFORMS),
 ] as const;
 
 /**
@@ -209,7 +202,7 @@ export const ATTRIBUTION_SDK_URL_KEYS = [
 export const ATTRIBUTION_PAGE_URL_QUERY_ALLOWLIST: ReadonlySet<string> = new Set<string>([
   ...ATTRIBUTION_UTM_KEYS,
   ATTRIBUTION_EMAIL_CAMPAIGN_KEY,
-  ...attributionClickIdKeys(ATTRIBUTION_PAGE_URL_PLATFORMS)
+  ...attributionClickIdKeys(ATTRIBUTION_PAGE_URL_PLATFORMS),
 ]);
 
 /**

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createChatbotChallengeSession,
   createChatbotChallengeTokenProvider,
-  freshChatbotChallengeToken
+  freshChatbotChallengeToken,
 } from './challenge';
 
 afterEach(() => {
@@ -13,12 +13,7 @@ afterEach(() => {
 function frame() {
   return document.querySelector('iframe')!;
 }
-function reply(
-  type: string,
-  extra: Record<string, unknown> = {},
-  source?: Window | null,
-  origin?: string
-) {
+function reply(type: string, extra: Record<string, unknown> = {}, source?: Window | null, origin?: string) {
   const target = frame();
   const url = new URL(target.src);
   window.dispatchEvent(
@@ -28,8 +23,8 @@ function reply(
       data: {
         type: `moreflow.challenge.${type}`,
         requestId: url.searchParams.get('requestId'),
-        ...extra
-      }
+        ...extra,
+      },
     })
   );
 }
@@ -38,10 +33,7 @@ describe('owned-host chatbot challenge frame', () => {
     [{ baseUrl: '' }, 'https://api.moreflow.io'],
     [{ baseUrl: 'https://customer.example/proxy' }, 'https://api.moreflow.io'],
     [{ baseUrl: 'https://dev-api.moreflow.io' }, 'https://dev-api.moreflow.io'],
-    [
-      { baseUrl: '', challengeBaseUrl: 'https://dev-api.moreflow.io' },
-      'https://dev-api.moreflow.io'
-    ]
+    [{ baseUrl: '', challengeBaseUrl: 'https://dev-api.moreflow.io' }, 'https://dev-api.moreflow.io'],
   ] as const)('keeps proxy sends on an owned challenge host: %j', async (options, origin) => {
     const result = freshChatbotChallengeToken(options, 'bot');
     expect(new URL(frame().src).origin).toBe(origin);
@@ -51,7 +43,7 @@ describe('owned-host chatbot challenge frame', () => {
   it('binds replies to origin, frame window and per-attempt nonce, then removes the frame', async () => {
     const getToken = createChatbotChallengeTokenProvider({
       baseUrl: 'https://dev-api.moreflow.io',
-      title: 'Sicherheitsprüfung'
+      title: 'Sicherheitsprüfung',
     });
     const promise = getToken({ chatbotId: 'bot', action: 'chatbot_message' });
     const first = frame();
@@ -76,7 +68,7 @@ describe('owned-host chatbot challenge frame', () => {
   it('sends no token when the server reports disabled', async () => {
     const result = createChatbotChallengeTokenProvider()({
       chatbotId: 'bot',
-      action: 'chatbot_message'
+      action: 'chatbot_message',
     });
     reply('disabled');
     await expect(result).resolves.toBeUndefined();
@@ -88,7 +80,7 @@ describe('owned-host chatbot challenge frame', () => {
     const result = getToken({
       chatbotId: 'bot',
       action: 'chatbot_message',
-      signal: controller.signal
+      signal: controller.signal,
     });
     controller.abort();
     await expect(result).rejects.toMatchObject({ code: 'ABORTED' });
@@ -97,21 +89,18 @@ describe('owned-host chatbot challenge frame', () => {
       getToken({
         chatbotId: 'bot',
         action: 'chatbot_message',
-        signal: controller.signal
+        signal: controller.signal,
       })
     ).rejects.toMatchObject({ code: 'ABORTED' });
   });
-  it.each([
-    'error',
-    'timeout'
-  ])('cleans up on %s without silently bypassing a failed challenge', async (kind) => {
+  it.each(['error', 'timeout'])('cleans up on %s without silently bypassing a failed challenge', async (kind) => {
     vi.useFakeTimers();
     const result = createChatbotChallengeTokenProvider()({
       chatbotId: 'bot',
-      action: 'chatbot_message'
+      action: 'chatbot_message',
     });
     const assertion = expect(result).rejects.toMatchObject({
-      code: 'TURNSTILE_VERIFICATION_UNAVAILABLE'
+      code: 'TURNSTILE_VERIFICATION_UNAVAILABLE',
     });
     if (kind === 'error') reply('error');
     else vi.advanceTimersByTime(120_000);
@@ -122,7 +111,7 @@ describe('owned-host chatbot challenge frame', () => {
     const getChallengeToken = vi.fn().mockResolvedValueOnce('one').mockResolvedValueOnce('two');
     const options = {
       baseUrl: 'https://dev-api.moreflow.io',
-      getChallengeToken
+      getChallengeToken,
     };
     const first = createChatbotChallengeSession(options);
     const remounted = createChatbotChallengeSession(options);
@@ -133,7 +122,7 @@ describe('owned-host chatbot challenge frame', () => {
     expect(remounted.isRequired('other-bot')).toBe(false);
     expect(
       createChatbotChallengeSession({
-        baseUrl: 'https://api.moreflow.io'
+        baseUrl: 'https://api.moreflow.io',
       }).isRequired('session-bot')
     ).toBe(false);
     await expect(first.getToken('session-bot')).resolves.toBe('one');
@@ -143,7 +132,7 @@ describe('owned-host chatbot challenge frame', () => {
 
   it('clears a learned requirement when enforcement is disabled during the page session', async () => {
     const challenge = createChatbotChallengeSession({
-      getChallengeToken: async () => undefined
+      getChallengeToken: async () => undefined,
     });
     challenge.require('disabled-after-enable');
     await challenge.getToken('disabled-after-enable');

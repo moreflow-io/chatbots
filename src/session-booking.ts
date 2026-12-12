@@ -19,7 +19,7 @@ export function messagesWithBookingReceipt(
     status: 'sent',
     action: result.action,
     pending: false,
-    failed: false
+    failed: false,
   };
   return messages.some((message) => message.id === receipt.id)
     ? messages.map((message) => (message.id === receipt.id ? receipt : message))

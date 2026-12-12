@@ -20,6 +20,7 @@ export type ChatbotPublicEmbedSettings = {
         }> | undefined;
     } | undefined;
     adsConsentSource?: ("widget_prompt") | ("website_consent") | undefined;
+    messageRatingsEnabled?: boolean | undefined;
 };
 export type ChatbotPublicImageFields = {
     avatarUrl: (string) | (null);

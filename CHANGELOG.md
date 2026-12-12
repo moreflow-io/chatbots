@@ -4,6 +4,11 @@ All notable changes to `@moreflow/chatbots` are documented in this file.
 
 ## Unreleased
 
+## 0.5.3
+
+- Add top-of-funnel widget lifecycle tracking (moreflow-0bt7b7.3): `client.trackWidgetEvent(eventType)` (`widget_loaded`, `widget_opened`, `first_message_sent`), `client.trackWidgetOpened()`, and `session.trackWidgetOpened()`. Automatic emission of `widget_loaded` on config load and `first_message_sent` on first message send is enabled by default in browsers; pass `lifecycleTracking: false` to disable it. Events are deduplicated once per session and only attach `visitorId` when `acquisitionTracking` consent is granted.
+- Add session message ratings (moreflow-0bt7b7.4, moreflow-4olzzj.2): `embedSettings.messageRatingsEnabled` (enabled by default when absent), `session.rateMessage(messageId, rating)` with optimistic toggle/clear and rollback on error or `dispose()`, and `snapshot.ratings` / `snapshot.pendingRatings`. Persisted ratings are loaded on session start; when `embedSettings.messageRatingsEnabled` is `false` (or before config loads), rating reads and writes are skipped.
+
 ## 0.5.2
 
 - Docs: the script-tag snippet loads the browser build from `https://api.moreflow.io/public/sdk/chatbots/browser.js` instead of jsDelivr, so site visitors contact no public CDN (moreflow-g273wy).

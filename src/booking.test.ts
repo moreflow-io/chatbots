@@ -6,7 +6,7 @@ import {
   createChatbotClient,
   createChatbotSession,
   createMemoryStorage,
-  normalizeChatbotPublicBooking
+  normalizeChatbotPublicBooking,
 } from './index';
 
 const json = (data: unknown, status = 200) =>
@@ -23,9 +23,13 @@ const booking = {
   bookingPhoneField: 'optional',
   customBookingCheckboxes: [{ id: 'terms', text: { en: 'Terms', de: 'AGB' }, required: true }, { id: 'broken' }],
   previewDays: 14,
-  privacyPolicyUrl: 'https://example.test/privacy'
+  privacyPolicyUrl: 'https://example.test/privacy',
 };
-const offer = { type: 'booking_offer', meetingTypeId: 'mt-1', prefill: { firstName: 'Ada', email: 'ada@example.test', extra: 'x' } };
+const offer = {
+  type: 'booking_offer',
+  meetingTypeId: 'mt-1',
+  prefill: { firstName: 'Ada', email: 'ada@example.test', extra: 'x' },
+};
 const confirmed = {
   type: 'booking_confirmed',
   meetingId: 'meeting-1',
@@ -33,12 +37,15 @@ const confirmed = {
   startsAt: '2026-12-08T09:00:00.000Z',
   endsAt: '2026-12-08T09:30:00.000Z',
   timezone: 'Europe/Berlin',
-  locationType: 'google_meet'
+  locationType: 'google_meet',
 };
 
 type Request = { url: string; body: Record<string, unknown>; headers: Headers };
 
-function fixture(handler: (request: Request) => Response | undefined = () => undefined, options: { thread?: boolean } = {}) {
+function fixture(
+  handler: (request: Request) => Response | undefined = () => undefined,
+  options: { thread?: boolean } = {}
+) {
   const storage = createMemoryStorage();
   if (options.thread !== false) {
     storage.setItem('moreflow_chat_visitor_bot', 'visitor');
@@ -46,20 +53,53 @@ function fixture(handler: (request: Request) => Response | undefined = () => und
   }
   const requests: Request[] = [];
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = { url: String(input), body: JSON.parse(String(init?.body ?? '{}')), headers: new Headers(init?.headers) };
+    const request = {
+      url: String(input),
+      body: JSON.parse(String(init?.body ?? '{}')),
+      headers: new Headers(init?.headers),
+    };
     requests.push(request);
     const handled = handler(request);
     if (handled) return handled;
     if (request.url.endsWith('getPublic')) {
       return json({ chatbot: { id: 'bot', name: 'Bot', mode: 'chat', settings: {}, leadConsent: [], booking } });
     }
-    if (request.url.endsWith('messages.list')) return json({ items: [{ id: 'm1', role: 'assistant', text: 'Pick a time', action: offer }], hasMore: false });
-    if (request.url.endsWith('meetings.public.types.get')) return json({ success: true, data: { id: 'mt-1', accountId: 'acc-1' } });
-    if (request.url.endsWith('meetings.public.slots.list')) return json({ items: [{ startsAt: '2026-12-08T09:00:00Z', seatsAvailable: null }], nextCursor: null });
-    if (request.url.endsWith('meetings.public.slots.summary.get')) return json({ id: 'summary', date: '2026-12-08', timezone: 'Europe/Berlin', slotCount: 1, degraded: true, externalCalendarAvailability: 'degraded' });
-    if (request.url.endsWith('meetings.public.reservations.create')) return json({ id: 'res-1', startsAt: request.body.startsAt, endsAt: request.body.endsAt, timezone: 'Europe/Berlin', status: 'held', expiresAt: '2026-12-08T08:10:00Z' });
+    if (request.url.endsWith('messages.list'))
+      return json({ items: [{ id: 'm1', role: 'assistant', text: 'Pick a time', action: offer }], hasMore: false });
+    if (request.url.endsWith('meetings.public.types.get'))
+      return json({ success: true, data: { id: 'mt-1', accountId: 'acc-1' } });
+    if (request.url.endsWith('meetings.public.slots.list'))
+      return json({ items: [{ startsAt: '2026-12-08T09:00:00Z', seatsAvailable: null }], nextCursor: null });
+    if (request.url.endsWith('meetings.public.slots.summary.get'))
+      return json({
+        id: 'summary',
+        date: '2026-12-08',
+        timezone: 'Europe/Berlin',
+        slotCount: 1,
+        degraded: true,
+        externalCalendarAvailability: 'degraded',
+      });
+    if (request.url.endsWith('meetings.public.reservations.create'))
+      return json({
+        id: 'res-1',
+        startsAt: request.body.startsAt,
+        endsAt: request.body.endsAt,
+        timezone: 'Europe/Berlin',
+        status: 'held',
+        expiresAt: '2026-12-08T08:10:00Z',
+      });
     if (request.url.endsWith('/chatbots/bot/bookings')) {
-      return json({ success: true, data: { threadId: 'thread-1', meetingId: 'meeting-1', clientId: 'client-1', assistantMessageId: 'receipt-1', response: 'Booked!', action: confirmed } });
+      return json({
+        success: true,
+        data: {
+          threadId: 'thread-1',
+          meetingId: 'meeting-1',
+          clientId: 'client-1',
+          assistantMessageId: 'receipt-1',
+          response: 'Booked!',
+          action: confirmed,
+        },
+      });
     }
     return json({});
   });
@@ -74,7 +114,7 @@ const confirmInput = {
   endsAt: confirmed.endsAt,
   timezone: 'Europe/Berlin',
   guest,
-  privacyConsent: true as const
+  privacyConsent: true as const,
 };
 
 describe('booking contract parsing', () => {
@@ -87,7 +127,11 @@ describe('booking contract parsing', () => {
   });
 
   it('reads message actions and ignores unknown or incomplete ones', () => {
-    expect(chatbotMessageAction(offer)).toEqual({ type: 'booking_offer', meetingTypeId: 'mt-1', prefill: { firstName: 'Ada', email: 'ada@example.test' } });
+    expect(chatbotMessageAction(offer)).toEqual({
+      type: 'booking_offer',
+      meetingTypeId: 'mt-1',
+      prefill: { firstName: 'Ada', email: 'ada@example.test' },
+    });
     expect(chatbotMessageAction(confirmed)).toEqual(confirmed);
     expect(chatbotMessageAction({ type: 'booking_confirmed', meetingId: 'm' })).toBeNull();
     expect(chatbotMessageAction({ type: 'other' })).toBeNull();
@@ -98,7 +142,10 @@ describe('booking contract parsing', () => {
     const { client } = fixture((request) => {
       if (request.url.endsWith('messages.send')) return json({ threadId: 'thread-1', response: 'Hi', action: offer });
       if (request.url.endsWith('/messages/stream')) {
-        return new Response(`event: message.complete\ndata: ${JSON.stringify({ threadId: 'thread-1', response: 'Done', action: confirmed })}\n\n`, { headers: { 'content-type': 'text/event-stream' } });
+        return new Response(
+          `event: message.complete\ndata: ${JSON.stringify({ threadId: 'thread-1', response: 'Done', action: confirmed })}\n\n`,
+          { headers: { 'content-type': 'text/event-stream' } }
+        );
       }
       return undefined;
     });
@@ -121,18 +168,38 @@ describe('booking contract parsing', () => {
 describe('booking client helpers', () => {
   it('lists live slots and the day summary in the visitor time zone', async () => {
     const { client, requests } = fixture();
-    const page = await client.listBookingSlots({ meetingTypeId: 'mt-1', date: '2026-12-08', timeZone: 'America/New_York' });
+    const page = await client.listBookingSlots({
+      meetingTypeId: 'mt-1',
+      date: '2026-12-08',
+      timeZone: 'America/New_York',
+    });
     expect(page).toEqual({ items: [{ startsAt: '2026-12-08T09:00:00Z', seatsAvailable: null }], nextCursor: null });
-    const summary = await client.getBookingSlotSummary({ meetingTypeId: 'mt-1', date: '2026-12-08', timeZone: 'America/New_York' });
+    const summary = await client.getBookingSlotSummary({
+      meetingTypeId: 'mt-1',
+      date: '2026-12-08',
+      timeZone: 'America/New_York',
+    });
     expect(summary).toMatchObject({ slotCount: 1, degraded: true, externalCalendarAvailability: 'degraded' });
-    expect(requests.map((request) => request.url)).toEqual(['/operations/meetings.public.slots.list', '/operations/meetings.public.slots.summary.get']);
+    expect(requests.map((request) => request.url)).toEqual([
+      '/operations/meetings.public.slots.list',
+      '/operations/meetings.public.slots.summary.get',
+    ]);
     expect(requests[0]?.body).toEqual({ meetingTypeId: 'mt-1', date: '2026-12-08', timeZone: 'America/New_York' });
   });
 
   it('holds a slot with the meeting type account, read once, and an idempotency key', async () => {
     const { client, requests } = fixture();
-    const slot = { meetingTypeId: 'mt-1', calendarId: 'cal-1', startsAt: confirmed.startsAt, endsAt: confirmed.endsAt, timezone: 'Europe/Berlin' };
-    const reservation = await client.reserveBookingSlot({ ...slot, guest: { firstName: 'Ada' } }, { idempotencyKey: 'hold-1' });
+    const slot = {
+      meetingTypeId: 'mt-1',
+      calendarId: 'cal-1',
+      startsAt: confirmed.startsAt,
+      endsAt: confirmed.endsAt,
+      timezone: 'Europe/Berlin',
+    };
+    const reservation = await client.reserveBookingSlot(
+      { ...slot, guest: { firstName: 'Ada' } },
+      { idempotencyKey: 'hold-1' }
+    );
     await client.reserveBookingSlot({ ...slot, guest: { email: 'ada@example.test' } });
     expect(reservation).toMatchObject({ id: 'res-1', status: 'held', expiresAt: '2026-12-08T08:10:00Z' });
     const holds = requests.filter((request) => request.url.endsWith('reservations.create'));
@@ -161,14 +228,23 @@ describe('booking client helpers', () => {
     storage.setItem('moreflow_chat_thread_bot_visitor', 'thread-1');
     const headers: Headers[] = [];
     const client = createChatbotClient({
-      chatbotId: 'bot', storage, baseUrl: 'https://challenge.test', getChallengeToken,
+      chatbotId: 'bot',
+      storage,
+      baseUrl: 'https://challenge.test',
+      getChallengeToken,
       fetchImpl: vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
         headers.push(new Headers(init?.headers));
         calls += 1;
         return calls === 1
           ? json({ success: false, error: { code: 'TURNSTILE_TOKEN_REQUIRED', message: 'Verify' } }, 403)
-          : json({ threadId: 'thread-1', meetingId: 'meeting-1', assistantMessageId: 'receipt-1', response: 'Booked', action: confirmed });
-      })
+          : json({
+              threadId: 'thread-1',
+              meetingId: 'meeting-1',
+              assistantMessageId: 'receipt-1',
+              response: 'Booked',
+              action: confirmed,
+            });
+      }),
     });
     await expect(client.confirmBooking(confirmInput)).resolves.toMatchObject({ meetingId: 'meeting-1' });
     expect(getChallengeToken).toHaveBeenCalledTimes(1);
@@ -177,15 +253,21 @@ describe('booking client helpers', () => {
   });
 
   it('requires a thread to confirm and rejects a response without a receipt', async () => {
-    await expect(fixture(undefined, { thread: false }).client.confirmBooking(confirmInput)).rejects.toMatchObject({ code: 'THREAD_REQUIRED' });
-    const { client } = fixture((request) => (request.url.endsWith('/bookings') ? json({ threadId: 'thread-1' }) : undefined));
+    await expect(fixture(undefined, { thread: false }).client.confirmBooking(confirmInput)).rejects.toMatchObject({
+      code: 'THREAD_REQUIRED',
+    });
+    const { client } = fixture((request) =>
+      request.url.endsWith('/bookings') ? json({ threadId: 'thread-1' }) : undefined
+    );
     await expect(client.confirmBooking(confirmInput)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 
   it('surfaces slot conflicts with their code', async () => {
-    const { client } = fixture((request) => (request.url.endsWith('/bookings')
-      ? json({ success: false, error: { code: 'CONFLICT', message: 'Slot taken' } }, 409)
-      : undefined));
+    const { client } = fixture((request) =>
+      request.url.endsWith('/bookings')
+        ? json({ success: false, error: { code: 'CONFLICT', message: 'Slot taken' } }, 409)
+        : undefined
+    );
     await expect(client.confirmBooking(confirmInput)).rejects.toMatchObject({ code: 'CONFLICT' });
   });
 });
@@ -203,13 +285,18 @@ describe('session booking', () => {
   });
 
   it('returns booking errors described in the visitor language', async () => {
-    const { client } = fixture((request) => (request.url.endsWith('/bookings')
-      ? json({ success: false, error: { code: 'RESERVATION_EXPIRED', message: 'Expired' } }, 409)
-      : undefined));
+    const { client } = fixture((request) =>
+      request.url.endsWith('/bookings')
+        ? json({ success: false, error: { code: 'RESERVATION_EXPIRED', message: 'Expired' } }, 409)
+        : undefined
+    );
     const session = createChatbotSession(client, { locale: 'de', formality: 'formal' });
     await session.ready;
     const outcome = await session.confirmBooking(confirmInput);
-    expect(outcome).toMatchObject({ status: 'error', error: { code: 'RESERVATION_EXPIRED', message: expect.stringContaining('wählen Sie') } });
+    expect(outcome).toMatchObject({
+      status: 'error',
+      error: { code: 'RESERVATION_EXPIRED', message: expect.stringContaining('wählen Sie') },
+    });
   });
 
   it('ignores a booking without a thread or booking config', async () => {
@@ -220,12 +307,20 @@ describe('session booking', () => {
   });
 
   it('keeps the action of a streamed reply on the session message', async () => {
-    const { client } = fixture((request) => (request.url.endsWith('/messages/stream')
-      ? new Response(`event: message.complete\ndata: ${JSON.stringify({ threadId: 'thread-1', assistantMessageId: 'a2', response: 'Pick one', action: offer })}\n\n`, { headers: { 'content-type': 'text/event-stream' } })
-      : undefined));
+    const { client } = fixture((request) =>
+      request.url.endsWith('/messages/stream')
+        ? new Response(
+            `event: message.complete\ndata: ${JSON.stringify({ threadId: 'thread-1', assistantMessageId: 'a2', response: 'Pick one', action: offer })}\n\n`,
+            { headers: { 'content-type': 'text/event-stream' } }
+          )
+        : undefined
+    );
     const session = createChatbotSession(client, { locale: 'en' });
     await session.ready;
     await session.send('I want a meeting');
-    expect(session.getSnapshot().messages.at(-1)).toMatchObject({ id: 'a2', action: { type: 'booking_offer', meetingTypeId: 'mt-1' } });
+    expect(session.getSnapshot().messages.at(-1)).toMatchObject({
+      id: 'a2',
+      action: { type: 'booking_offer', meetingTypeId: 'mt-1' },
+    });
   });
 });

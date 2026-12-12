@@ -10,11 +10,18 @@ function stubTracker(tracker: unknown) {
 }
 
 function operationResponse(data: unknown) {
-  return new Response(JSON.stringify({ success: true, data }), { status: 200, headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ success: true, data }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
 }
 
 /** The public read as the server answers it: the opener of the assigned variant (or the chatbot's own), and the experiment. */
-function publicConfig(chatbotId: string, opener: { welcomeMessage: string; quickReplies?: string[] }, experiment: unknown) {
+function publicConfig(
+  chatbotId: string,
+  opener: { welcomeMessage: string; quickReplies?: string[] },
+  experiment: unknown
+) {
   return {
     chatbot: {
       id: chatbotId,
@@ -26,10 +33,10 @@ function publicConfig(chatbotId: string, opener: { welcomeMessage: string; quick
       funnelSettings: {},
       supportSettings: {},
       leadConsent: [],
-      ...(opener.quickReplies ? { quickReplies: opener.quickReplies } : {})
+      ...(opener.quickReplies ? { quickReplies: opener.quickReplies } : {}),
     },
     experiment,
-    trace: {}
+    trace: {},
   };
 }
 
@@ -46,7 +53,8 @@ function fakeFetch(
     const url = String(input);
     const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
     bodies.push({ url, ...body });
-    if (url.endsWith('chatbots.embed.getPublic')) return operationResponse(publicConfig(chatbotId, answer.opener, answer.experiment));
+    if (url.endsWith('chatbots.embed.getPublic'))
+      return operationResponse(publicConfig(chatbotId, answer.opener, answer.experiment));
     return operationResponse({ threadId: 'thread-1' });
   };
 }
@@ -65,7 +73,7 @@ describe('chatbot opener experiment in the client', () => {
       chatbotId,
       storage: createMemoryStorage(),
       randomId: () => 'visitor-1',
-      fetchImpl: fakeFetch(chatbotId, { opener: warmAssigned, experiment: { key: 'opener', variant: 'warm' } }, bodies)
+      fetchImpl: fakeFetch(chatbotId, { opener: warmAssigned, experiment: { key: 'opener', variant: 'warm' } }, bodies),
     });
 
     const config = await client.loadConfig();
@@ -93,7 +101,7 @@ describe('chatbot opener experiment in the client', () => {
       chatbotId,
       storage: createMemoryStorage(),
       randomId: () => 'visitor-2',
-      fetchImpl: fakeFetch(chatbotId, { opener: ownOpener, experiment: null }, bodies)
+      fetchImpl: fakeFetch(chatbotId, { opener: ownOpener, experiment: null }, bodies),
     });
 
     const config = await client.loadConfig();
@@ -111,14 +119,14 @@ describe('chatbot opener experiment in the client', () => {
     stubTracker({
       track: () => {
         throw new Error('tracker down');
-      }
+      },
     });
     const bodies: Array<Record<string, unknown>> = [];
     const client = createChatbotClient({
       chatbotId,
       storage: createMemoryStorage(),
       randomId: () => 'visitor-3',
-      fetchImpl: fakeFetch(chatbotId, { opener: warmAssigned, experiment: { key: 'opener', variant: 'warm' } }, bodies)
+      fetchImpl: fakeFetch(chatbotId, { opener: warmAssigned, experiment: { key: 'opener', variant: 'warm' } }, bodies),
     });
 
     const config = await client.loadConfig();

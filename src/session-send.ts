@@ -7,8 +7,10 @@ import { identifyWebsiteVisitor } from './internal/visitor-identify';
 /** Fall back only for a transport failure, preserving the same logical request id. */
 export function canFallbackChatbotStream(error: unknown): boolean {
   if (!(error instanceof MoreflowChatbotError)) return false;
-  return ['NETWORK_ERROR', 'STREAM_INCOMPLETE', 'INVALID_RESPONSE'].includes(error.code) ||
-    [404, 405, 406, 415, 501].includes(error.status ?? 0);
+  return (
+    ['NETWORK_ERROR', 'STREAM_INCOMPLETE', 'INVALID_RESPONSE'].includes(error.code) ||
+    [404, 405, 406, 415, 501].includes(error.status ?? 0)
+  );
 }
 
 /**

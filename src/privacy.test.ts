@@ -17,14 +17,15 @@ function recordingClient(options: Partial<Parameters<typeof createChatbotClient>
     storage,
     randomId: () => `visitor-${(nextVisitor += 1)}`,
     baseUrl: 'https://api.moreflow.test',
+    lifecycleTracking: false,
     fetchImpl: async (_input, init) => {
       bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
       return new Response(JSON.stringify({ success: true, data: { threadId: 'thread-1' } }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json' },
       });
     },
-    ...options
+    ...options,
   });
   return { client, bodies, storage };
 }
@@ -65,11 +66,11 @@ describe('@moreflow/chatbots acquisitionTracking', () => {
   function stubLandingPage() {
     vi.stubGlobal('location', {
       href: 'https://example.test/?utm_source=google&utm_medium=cpc&utm_campaignid=123&gad_campaignid=456&gclid=g-1&fbclid=fb-1&ttclid=tt-1',
-      search: ''
+      search: '',
     });
     vi.stubGlobal('document', {
       cookie: '_fbp=fb.1.123.456; _fbc=fb.1.123.fb-1; _ttp=tt-cookie',
-      referrer: 'https://google.test/'
+      referrer: 'https://google.test/',
     });
     vi.stubGlobal('window', {});
     const session = createMemoryStorage();
@@ -87,13 +88,18 @@ describe('@moreflow/chatbots acquisitionTracking', () => {
     gclid: 'g-1',
     fbclid: 'fb-1',
     ttclid: 'tt-1',
-    trafficSource: 'google'
+    trafficSource: 'google',
   };
 
   it('sends only the URL parameters and touches no cookie or storage without consent', async () => {
     const { session, local } = stubLandingPage();
     const cookieReads = vi.fn(() => '_fbp=fb.1.123.456');
-    vi.stubGlobal('document', { get cookie() { return cookieReads(); }, referrer: 'https://google.test/' });
+    vi.stubGlobal('document', {
+      get cookie() {
+        return cookieReads();
+      },
+      referrer: 'https://google.test/',
+    });
     const { client, bodies } = recordingClient();
 
     await client.send({ message: 'Hello' });
@@ -127,7 +133,7 @@ describe('@moreflow/chatbots acquisitionTracking', () => {
       fbp: 'fb.1.123.456',
       fbc: 'fb.1.123.fb-1',
       ttp: 'tt-cookie',
-      referrer: 'https://google.test/'
+      referrer: 'https://google.test/',
     });
     // Kept across visits (moreflow-6l3y1.6), not only for the tab.
     expect(local.getItem('moreflow:acquisition:v1')).toContain('google');
@@ -140,7 +146,7 @@ describe('@moreflow/chatbots acquisitionTracking', () => {
     const trackingCapture = vi.fn(() => ({ utmSource: 'override' }));
     const { client, bodies } = recordingClient({
       acquisitionTracking: () => consented,
-      trackingCapture
+      trackingCapture,
     });
 
     await client.send({ message: 'Before consent' });

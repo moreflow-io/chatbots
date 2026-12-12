@@ -15,7 +15,7 @@ const throwingStorage = {
   },
   removeItem() {
     throw new Error('Storage is blocked.');
-  }
+  },
 };
 
 function loadBrowserChatbots(): BrowserChatbots {
@@ -32,7 +32,7 @@ function loadBrowserChatbots(): BrowserChatbots {
     location: { href: 'https://shop.example.test/', origin: 'https://shop.example.test' },
     document: { cookie: '', referrer: '' },
     navigator: { userAgent: 'vm' },
-    window: undefined as unknown
+    window: undefined as unknown,
   };
   sandbox.window = sandbox;
   const context = createContext(sandbox);
@@ -49,7 +49,7 @@ function sse(events: string[]): Response {
       start(controller) {
         for (const event of events) controller.enqueue(encoder.encode(event));
         controller.close();
-      }
+      },
     }),
     { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
   );
@@ -60,6 +60,7 @@ describe('@moreflow/chatbots browser build', () => {
     expect(browserBundle).not.toMatch(/(?:^|\n)\s*import\s/mu);
     const chatbots = loadBrowserChatbots();
     const urls: string[] = [];
+    const tracked: unknown[] = [];
     const client = chatbots.createChatbotClient({
       chatbotId: 'bot-1',
       fetchImpl: async (input, init) => {
@@ -67,16 +68,20 @@ describe('@moreflow/chatbots browser build', () => {
         if (String(input).endsWith('/messages/stream')) {
           return sse([
             'event: message.delta\ndata: {"delta":"Hi"}\n\n',
-            'event: message.complete\ndata: {"threadId":"thread-1","response":"Hi"}\n\n'
+            'event: message.complete\ndata: {"threadId":"thread-1","response":"Hi"}\n\n',
           ]);
         }
         // The browser's Origin header names the embedding page; the body carries none.
         expect(JSON.parse(String(init?.body))).not.toHaveProperty('origin');
-        return new Response(
-          JSON.stringify({ success: true, data: { chatbot: { id: 'bot-1', name: 'Bot' } } }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } }
-        );
-      }
+        if (String(input).endsWith('/operations/chatbots.embed.events.track')) {
+          tracked.push(JSON.parse(String(init?.body)));
+          return Response.json({ success: true, data: { recorded: true } });
+        }
+        return new Response(JSON.stringify({ success: true, data: { chatbot: { id: 'bot-1', name: 'Bot' } } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      },
     });
 
     expect(client.visitorId).toBe('visitor-1');
@@ -87,8 +92,12 @@ describe('@moreflow/chatbots browser build', () => {
     expect(client.getThreadId()).toBe('thread-1');
     expect(urls).toEqual([
       'https://api.moreflow.io/operations/chatbots.embed.getPublic',
-      'https://api.moreflow.io/chatbots/bot-1/messages/stream'
+      'https://api.moreflow.io/operations/chatbots.embed.events.track',
+      'https://api.moreflow.io/chatbots/bot-1/messages/stream',
+      'https://api.moreflow.io/operations/chatbots.embed.events.track',
     ]);
+    expect(tracked).toMatchObject([{ eventType: 'widget_loaded' }, { eventType: 'first_message_sent' }]);
+    for (const event of tracked) expect(event).not.toHaveProperty('visitorId');
   });
 
   it('throws the shared error shape from the global API', async () => {
@@ -104,11 +113,11 @@ describe('@moreflow/chatbots browser build', () => {
               message: 'Slow down.',
               recovery: null,
               details: { retryAfterSeconds: 2 },
-              requestId: 'req_1'
-            }
+              requestId: 'req_1',
+            },
           }),
           { status: 429 }
-        )
+        ),
     });
     const failure = await client.getConfig().catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(chatbots.MoreflowChatbotError);
@@ -117,7 +126,7 @@ describe('@moreflow/chatbots browser build', () => {
       code: 'RATE_LIMIT',
       retryable: true,
       details: { retryAfterSeconds: 2 },
-      requestId: 'req_1'
+      requestId: 'req_1',
     });
   });
 });

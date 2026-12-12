@@ -4,7 +4,7 @@ import {
   mergeExperimentVariants,
   type PageExperimentAssignment,
   pageVisitorKey,
-  trackPageExposure
+  trackPageExposure,
 } from './internal/page-experiments';
 
 /**

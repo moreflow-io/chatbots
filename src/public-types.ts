@@ -1,4 +1,9 @@
-import type { ChatbotMessageRole, ChatbotPublicEmbedSettings, ChatbotPublicImageFields, ChatbotPublicSettings } from './config.generated';
+import type {
+  ChatbotMessageRole,
+  ChatbotPublicEmbedSettings,
+  ChatbotPublicImageFields,
+  ChatbotPublicSettings,
+} from './config.generated';
 import type { ChatbotMessageAction, ChatbotPublicBooking } from './booking-types';
 import type { ChatbotLeadConsentRequest } from './consent';
 import type { CanonicalChatbotRecord, ChatbotAccountId, ChatbotClientId } from './index';

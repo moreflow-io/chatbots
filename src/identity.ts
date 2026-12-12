@@ -96,6 +96,6 @@ export function createChatbotIdentity(options: {
     },
     clearThread() {
       storage.removeItem(threadKey());
-    }
+    },
   };
 }

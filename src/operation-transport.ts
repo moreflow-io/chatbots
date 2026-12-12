@@ -6,7 +6,7 @@ import type {
   ChatbotOperationId,
   ChatbotOperationTransport,
   ChatbotRequestOptions,
-  CreateChatbotOperationTransportOptions
+  CreateChatbotOperationTransportOptions,
 } from './index';
 import { fetchUnavailableInit, networkErrorInit } from './internal/errors';
 import { readResponseBody, resolveBaseUrl, resolveFetch } from './internal/http';
@@ -17,10 +17,11 @@ import { parseSse } from './stream';
 
 export const chatbotOperationIds = {
   getPublic: 'chatbots.embed.getPublic',
+  eventsTrack: 'chatbots.embed.events.track',
   messagesList: 'chatbots.embed.messages.list',
   messagesSend: 'chatbots.embed.messages.send',
   messageRatingsList: 'chatbots.embed.messageRatings.list',
-  messageRatingsSet: 'chatbots.embed.messageRatings.set'
+  messageRatingsSet: 'chatbots.embed.messageRatings.set',
 } as const;
 
 /** Normalizes both Moreflow operation envelopes and direct operation payloads. */
@@ -40,17 +41,16 @@ function asMessagesPage(value: unknown): ChatbotMessagesPage {
         id: stringValue(item.id) ?? '',
         role: messageRole(item.role),
         text: stringValue(item.text) ?? '',
-        action: chatbotMessageAction(item.action)
+        action: chatbotMessageAction(item.action),
       }))
     : [];
   return {
     items,
     hasMore: record.hasMore === true,
     ...(stringValue(record.nextCursor) ? { nextCursor: stringValue(record.nextCursor) } : {}),
-    ...(isRecord(record.trace) ? { trace: record.trace } : {})
+    ...(isRecord(record.trace) ? { trace: record.trace } : {}),
   };
 }
-
 
 function asRatingValue(value: unknown): ChatbotMessageRating['rating'] {
   return value === 'up' || value === 'down' ? value : null;
@@ -68,12 +68,12 @@ function asRatings(value: unknown): {
         threadId: stringValue(rating.threadId) ?? '',
         messageId: stringValue(rating.messageId) ?? '',
         visitorId: stringValue(rating.visitorId) ?? '',
-        rating: asRatingValue(rating.rating)
+        rating: asRatingValue(rating.rating),
       }))
     : [];
   return {
     ratings,
-    ...(isRecord(record.trace) ? { trace: record.trace } : {})
+    ...(isRecord(record.trace) ? { trace: record.trace } : {}),
   };
 }
 
@@ -90,9 +90,9 @@ function asRatingResult(value: unknown): {
       threadId: stringValue(rating.threadId) ?? '',
       messageId: stringValue(rating.messageId) ?? '',
       visitorId: stringValue(rating.visitorId) ?? '',
-      rating: asRatingValue(rating.rating)
+      rating: asRatingValue(rating.rating),
     },
-    ...(isRecord(record.trace) ? { trace: record.trace } : {})
+    ...(isRecord(record.trace) ? { trace: record.trace } : {}),
   };
 }
 
@@ -126,10 +126,10 @@ export function createChatbotOperationTransport(
           credentials: 'omit',
           headers: {
             'content-type': 'application/json',
-            ...(token ? { 'x-captcha-response': token } : {})
+            ...(token ? { 'x-captcha-response': token } : {}),
           },
           body: JSON.stringify(input),
-          ...(signal ? { signal } : {})
+          ...(signal ? { signal } : {}),
         });
       } catch (cause) {
         if (signal?.aborted) throw abortedError(signal);
@@ -143,7 +143,7 @@ export function createChatbotOperationTransport(
           throw operationError({
             responseBody: payload,
             status: response.status,
-            retryAfter: response.headers.get('retry-after') ?? undefined
+            retryAfter: response.headers.get('retry-after') ?? undefined,
           });
         return normalizeChatbotOperationPayload<T>(payload);
       } catch (error) {
@@ -168,15 +168,21 @@ export function createChatbotOperationTransport(
       return asMessagesPage(await call(chatbotOperationIds.messagesList, input, options));
     },
     async sendMessage(input, requestOptions) {
-      return asSendResult(
-        await call(chatbotOperationIds.messagesSend, compactRecord(input), requestOptions)
-      );
+      return asSendResult(await call(chatbotOperationIds.messagesSend, compactRecord(input), requestOptions));
     },
     async listMessageRatings(input) {
       return asRatings(await call(chatbotOperationIds.messageRatingsList, input));
     },
     async setMessageRating(input) {
       return asRatingResult(await call(chatbotOperationIds.messageRatingsSet, input));
+    },
+    async trackWidgetEvent(input, requestOptions) {
+      const response = await call(chatbotOperationIds.eventsTrack, compactRecord({ ...input }), requestOptions);
+      const record = isRecord(response) ? response : {};
+      return {
+        recorded: record.recorded === true,
+        ...(isRecord(record.trace) ? { trace: record.trace } : {}),
+      };
     },
     async *streamMessage(input, requestOptions = {}) {
       const { signal } = requestOptions;
@@ -187,20 +193,17 @@ export function createChatbotOperationTransport(
         if (signal?.aborted) throw abortedError(signal);
         let response: Response;
         try {
-          response = await fetchImpl(
-            `${baseUrl}/chatbots/${encodeURIComponent(input.chatbotId)}/messages/stream`,
-            {
-              method: 'POST',
-              mode: 'cors',
-              credentials: 'omit',
-              headers: {
-                'content-type': 'application/json',
-                ...(token ? { 'x-captcha-response': token } : {})
-              },
-              body: JSON.stringify(compactRecord(input)),
-              ...(signal ? { signal } : {})
-            }
-          );
+          response = await fetchImpl(`${baseUrl}/chatbots/${encodeURIComponent(input.chatbotId)}/messages/stream`, {
+            method: 'POST',
+            mode: 'cors',
+            credentials: 'omit',
+            headers: {
+              'content-type': 'application/json',
+              ...(token ? { 'x-captcha-response': token } : {}),
+            },
+            body: JSON.stringify(compactRecord(input)),
+            ...(signal ? { signal } : {}),
+          });
         } catch (cause) {
           if (signal?.aborted) throw abortedError(signal);
           throw new MoreflowChatbotError(
@@ -214,22 +217,17 @@ export function createChatbotOperationTransport(
             throw operationError({
               responseBody: await readResponseBody(response),
               status: response.status,
-              retryAfter: response.headers.get('retry-after') ?? undefined
+              retryAfter: response.headers.get('retry-after') ?? undefined,
             });
           for await (const event of parseSse(response, signal)) {
-            if (
-              event.type === 'message.error' &&
-              !deliveredContent &&
-              isChatbotChallengeError(event.error)
-            ) {
+            if (event.type === 'message.error' && !deliveredContent && isChatbotChallengeError(event.error)) {
               challenge.require(input.chatbotId);
               if (attempt === 0) {
                 retry = true;
                 break;
               }
             }
-            if (event.type === 'message.delta' || event.type === 'message.complete')
-              deliveredContent = true;
+            if (event.type === 'message.delta' || event.type === 'message.complete') deliveredContent = true;
             yield event;
           }
         } catch (error) {
@@ -243,6 +241,6 @@ export function createChatbotOperationTransport(
         }
         if (!retry) return;
       }
-    }
+    },
   };
 }

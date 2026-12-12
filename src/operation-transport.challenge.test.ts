@@ -5,19 +5,17 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 const sse = (type: string, data: unknown) => `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
 const rejected = (code: string) => ({
   success: false,
-  error: { code, message: 'Solve again' }
+  error: { code, message: 'Solve again' },
 });
 const codes = [
   'TURNSTILE_TOKEN_REQUIRED',
   'TURNSTILE_TOKEN_INVALID',
   'TURNSTILE_ACTION_MISMATCH',
-  'TURNSTILE_HOSTNAME_NOT_ALLOWED'
+  'TURNSTILE_HOSTNAME_NOT_ALLOWED',
 ];
 
 describe('chatbot fresh challenge transport', () => {
-  it.each(
-    codes
-  )('re-challenges generic sends once after %s with the same logical message', async (code) => {
+  it.each(codes)('re-challenges generic sends once after %s with the same logical message', async (code) => {
     const getChallengeToken = vi.fn().mockResolvedValueOnce('fresh').mockResolvedValueOnce('next');
     const fetchImpl = vi
       .fn()
@@ -27,7 +25,7 @@ describe('chatbot fresh challenge transport', () => {
       chatbotId: 'bot',
       fetchImpl,
       getChallengeToken,
-      storage: createMemoryStorage()
+      storage: createMemoryStorage(),
     });
     await client.send({ message: 'Hello', clientMessageId: 'logical-1' });
     await client.send({ message: 'Again', clientMessageId: 'logical-2' });
@@ -35,73 +33,72 @@ describe('chatbot fresh challenge transport', () => {
     expect(getChallengeToken).toHaveBeenCalledWith(
       expect.objectContaining({ chatbotId: 'bot', action: 'chatbot_message' })
     );
-    expect(
-      fetchImpl.mock.calls.map(([, init]) => new Headers(init.headers).get('x-captcha-response'))
-    ).toEqual([null, 'fresh', 'next']);
+    expect(fetchImpl.mock.calls.map(([, init]) => new Headers(init.headers).get('x-captcha-response'))).toEqual([
+      null,
+      'fresh',
+      'next',
+    ]);
     expect(fetchImpl.mock.calls.map(([, init]) => JSON.parse(init.body).clientMessageId)).toEqual([
       'logical-1',
       'logical-1',
-      'logical-2'
+      'logical-2',
     ]);
     expect(JSON.parse(fetchImpl.mock.calls[0]![1].body)).not.toHaveProperty('token');
   });
-  it.each(
-    codes
-  )('re-challenges stream errors once after %s without emitting a rejected terminal event', async (code) => {
-    const getChallengeToken = vi.fn().mockResolvedValueOnce('new').mockResolvedValueOnce('next');
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(
-          sse('message.start', {}) + sse('message.error', { code, message: 'Solve again' })
+  it.each(codes)(
+    're-challenges stream errors once after %s without emitting a rejected terminal event',
+    async (code) => {
+      const getChallengeToken = vi.fn().mockResolvedValueOnce('new').mockResolvedValueOnce('next');
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(sse('message.start', {}) + sse('message.error', { code, message: 'Solve again' }))
         )
-      )
-      .mockImplementation(async () => new Response(sse('message.complete', { response: 'Done' })));
-    const transport = createChatbotOperationTransport({
-      fetchImpl,
-      getChallengeToken
-    });
-    const events = [];
-    for await (const event of transport.streamMessage({
-      chatbotId: 'bot',
-      message: 'Hello',
-      clientMessageId: 'same'
-    }))
-      events.push(event);
-    for await (const event of transport.streamMessage({
-      chatbotId: 'bot',
-      message: 'Again',
-      clientMessageId: 'next'
-    }))
-      events.push(event);
-    expect(events.map((event) => event.type)).toEqual([
-      'message.start',
-      'message.complete',
-      'message.complete'
-    ]);
-    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(
-      Array(3).fill('https://api.moreflow.io/chatbots/bot/messages/stream')
-    );
-    expect(
-      fetchImpl.mock.calls.map(([, init]) => new Headers(init.headers).get('x-captcha-response'))
-    ).toEqual([null, 'new', 'next']);
-    expect(fetchImpl.mock.calls.map(([, init]) => JSON.parse(init.body).clientMessageId)).toEqual([
-      'same',
-      'same',
-      'next'
-    ]);
-  });
+        .mockImplementation(async () => new Response(sse('message.complete', { response: 'Done' })));
+      const transport = createChatbotOperationTransport({
+        fetchImpl,
+        getChallengeToken,
+      });
+      const events = [];
+      for await (const event of transport.streamMessage({
+        chatbotId: 'bot',
+        message: 'Hello',
+        clientMessageId: 'same',
+      }))
+        events.push(event);
+      for await (const event of transport.streamMessage({
+        chatbotId: 'bot',
+        message: 'Again',
+        clientMessageId: 'next',
+      }))
+        events.push(event);
+      expect(events.map((event) => event.type)).toEqual(['message.start', 'message.complete', 'message.complete']);
+      expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(
+        Array(3).fill('https://api.moreflow.io/chatbots/bot/messages/stream')
+      );
+      expect(fetchImpl.mock.calls.map(([, init]) => new Headers(init.headers).get('x-captcha-response'))).toEqual([
+        null,
+        'new',
+        'next',
+      ]);
+      expect(fetchImpl.mock.calls.map(([, init]) => JSON.parse(init.body).clientMessageId)).toEqual([
+        'same',
+        'same',
+        'next',
+      ]);
+    }
+  );
   it('also recovers an HTTP stream rejection, and bounds repeated rejection to two attempts', async () => {
     const getChallengeToken = vi.fn().mockResolvedValueOnce('one').mockResolvedValueOnce('two');
     const fetchImpl = vi.fn(async () => json(rejected('TURNSTILE_TOKEN_INVALID'), 403));
     const transport = createChatbotOperationTransport({
       fetchImpl,
-      getChallengeToken
+      getChallengeToken,
     });
     await expect(async () => {
       for await (const _ of transport.streamMessage({
         chatbotId: 'bot',
-        message: 'Hello'
+        message: 'Hello',
       })) {
       }
     }).rejects.toMatchObject({ code: 'TURNSTILE_TOKEN_INVALID' });
@@ -121,7 +118,7 @@ describe('chatbot fresh challenge transport', () => {
       chatbotId: 'bot',
       fetchImpl,
       getChallengeToken,
-      storage: createMemoryStorage()
+      storage: createMemoryStorage(),
     });
     const pending = client.send({ message: 'Hello' });
     await vi.waitFor(() => expect(getChallengeToken).toHaveBeenCalledTimes(1));
@@ -139,15 +136,15 @@ describe('chatbot fresh challenge transport', () => {
       .mockRejectedValueOnce(new Error('offline'));
     const transport = createChatbotOperationTransport({
       fetchImpl,
-      getChallengeToken
+      getChallengeToken,
     });
     await transport.getPublic('bot');
     expect(getChallengeToken).not.toHaveBeenCalled();
     await transport.sendMessage({ chatbotId: 'bot', message: 'Hello' });
     expect(new Headers(fetchImpl.mock.calls[1]![1].headers).has('x-captcha-response')).toBe(false);
-    await expect(
-      transport.sendMessage({ chatbotId: 'bot', message: 'Hello' })
-    ).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    await expect(transport.sendMessage({ chatbotId: 'bot', message: 'Hello' })).rejects.toMatchObject({
+      code: 'NETWORK_ERROR',
+    });
     expect(getChallengeToken).not.toHaveBeenCalled();
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
@@ -165,17 +162,20 @@ describe('chatbot fresh challenge transport', () => {
       .mockResolvedValueOnce(new Response(sse('message.complete', { response: 'Done' })));
     const transport = createChatbotOperationTransport({
       fetchImpl,
-      getChallengeToken
+      getChallengeToken,
     });
     await transport.sendMessage({ chatbotId: 'bot', message: 'Hello' });
     for await (const _ of transport.streamMessage({
       chatbotId: 'bot',
-      message: 'Again'
+      message: 'Again',
     })) {
     }
-    expect(
-      fetchImpl.mock.calls.map(([, init]) => new Headers(init.headers).get('x-captcha-response'))
-    ).toEqual([null, 'first', 'expired', 'replacement']);
+    expect(fetchImpl.mock.calls.map(([, init]) => new Headers(init.headers).get('x-captcha-response'))).toEqual([
+      null,
+      'first',
+      'expired',
+      'replacement',
+    ]);
     expect(getChallengeToken).toHaveBeenCalledTimes(3);
   });
 
@@ -187,18 +187,18 @@ describe('chatbot fresh challenge transport', () => {
           sse('message.delta', { delta: 'Partial' }) +
             sse('message.error', {
               code: 'TURNSTILE_TOKEN_REQUIRED',
-              message: 'Failed'
+              message: 'Failed',
             })
         )
     );
     const transport = createChatbotOperationTransport({
       fetchImpl,
-      getChallengeToken
+      getChallengeToken,
     });
     const events = [];
     for await (const event of transport.streamMessage({
       chatbotId: 'bot',
-      message: 'Hello'
+      message: 'Hello',
     }))
       events.push(event);
     expect(events.map((event) => event.type)).toEqual(['message.delta', 'message.error']);

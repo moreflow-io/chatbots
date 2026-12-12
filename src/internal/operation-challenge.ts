@@ -21,7 +21,7 @@ const challengeCodes = new Set([
   'TURNSTILE_TOKEN_REQUIRED',
   'TURNSTILE_TOKEN_INVALID',
   'TURNSTILE_ACTION_MISMATCH',
-  'TURNSTILE_HOSTNAME_NOT_ALLOWED'
+  'TURNSTILE_HOSTNAME_NOT_ALLOWED',
 ]);
 export function isOperationChallengeError(error: unknown): boolean {
   return isRecord(error) && typeof error.code === 'string' && challengeCodes.has(error.code);
@@ -62,7 +62,7 @@ export function createOperationChallengeSession(
         credentials: 'omit',
         cache: 'no-store',
         headers: { accept: 'application/json' },
-        signal: controller.signal
+        signal: controller.signal,
       });
       const body = await readResponseBody(response);
       if (response.ok && isRecord(body)) {
@@ -203,6 +203,6 @@ export function createOperationChallengeSession(
       } finally {
         release();
       }
-    }
+    },
   };
 }

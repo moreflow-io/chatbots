@@ -5,8 +5,9 @@ const moreflowErrorBrand = Symbol.for('moreflow.error');
 
 /** Recognizes errors from any separately bundled Moreflow SDK in this runtime. */
 export function isMoreflowError(error: unknown): error is MoreflowSdkError {
-  return typeof error === 'object' && error !== null &&
-    moreflowErrorBrand in error && error[moreflowErrorBrand] === true;
+  return (
+    typeof error === 'object' && error !== null && moreflowErrorBrand in error && error[moreflowErrorBrand] === true
+  );
 }
 
 /** The operation that resolves the failure and the arguments to call it with. */
@@ -21,7 +22,8 @@ export interface MoreflowErrorRecovery {
  * Codes every Moreflow SDK raises itself, without a server response that names one.
  * `ABORTED` means the caller's `AbortSignal` cancelled the request. Not retryable.
  */
-export type MoreflowClientErrorCode = 'ABORTED'
+export type MoreflowClientErrorCode =
+  | 'ABORTED'
   /** No response arrived (offline, DNS, CORS). Retryable. */
   | 'NETWORK_ERROR'
   /** The runtime has no `fetch`; pass `fetchImpl`. */
@@ -61,12 +63,12 @@ export function recoveryFrom(value: unknown): MoreflowErrorRecovery | undefined 
   if (!operation) return undefined;
   const args = recordValue(value.args);
   const requiredFields = Array.isArray(value.requiredFields)
-    ? value.requiredFields.filter((field): field is string => typeof field === 'string')
+    ? value.requiredFields.map(stringValue).filter((field): field is string => field !== undefined)
     : undefined;
   return {
     operation,
     ...(args ? { args } : {}),
-    ...(requiredFields ? { requiredFields } : {})
+    ...(requiredFields ? { requiredFields } : {}),
   };
 }
 
@@ -110,9 +112,7 @@ export class MoreflowSdkError<Known extends string = string> extends Error {
 
 /** HTTP statuses that may succeed unchanged on a later attempt. */
 export function retryableStatus(status: number | undefined): boolean {
-  return (
-    status === 408 || status === 425 || status === 429 || (status !== undefined && status >= 500)
-  );
+  return status === 408 || status === 425 || status === 429 || (status !== undefined && status >= 500);
 }
 
 const transientCodes: ReadonlySet<string> = new Set(['NETWORK_ERROR', 'IDEMPOTENCY_IN_PROGRESS']);
@@ -151,19 +151,17 @@ export function serverErrorFields(body: unknown): ServerErrorFields {
   const source = recordValue(body.error) ?? body;
   const details = {
     ...recordValue(source.context),
-    ...recordValue(source.details)
+    ...recordValue(source.details),
   };
   const recovery = recoveryFrom(source.recovery) ?? recoveryFrom(body.recovery);
-  const requestId =
-    stringValue(source.requestId) ?? stringValue(recordValue(body.trace)?.requestId);
+  const requestId = stringValue(source.requestId) ?? stringValue(recordValue(body.trace)?.requestId);
   return {
     code: stringValue(source.code) ?? stringValue(body.code),
-    message:
-      stringValue(source.message) ?? stringValue(body.message) ?? stringValue(body.error),
+    message: stringValue(source.message) ?? stringValue(body.message) ?? stringValue(body.error),
     ...(recovery ? { recovery } : {}),
     details,
     ...(requestId ? { requestId } : {}),
-    recoverability: stringValue(source.recoverability) ?? stringValue(body.recoverability)
+    recoverability: stringValue(source.recoverability) ?? stringValue(body.recoverability),
   };
 }
 
@@ -190,13 +188,13 @@ export function operationErrorInit(input: {
     retryable: isRetryableFailure({
       status: input.status,
       code,
-      recoverability: fields.recoverability
+      recoverability: fields.recoverability,
     }),
     recovery: fields.recovery,
     details: fields.details,
     ...(fields.requestId ? { requestId: fields.requestId } : {}),
     responseBody: input.responseBody,
-    ...(input.cause !== undefined ? { cause: input.cause } : {})
+    ...(input.cause !== undefined ? { cause: input.cause } : {}),
   };
 }
 
@@ -220,6 +218,6 @@ export function fetchUnavailableInit(sdkName: string): MoreflowErrorInit {
   return {
     message: `${sdkName} needs a fetch implementation; pass fetchImpl in this runtime.`,
     code: 'FETCH_UNAVAILABLE',
-    retryable: false
+    retryable: false,
   };
 }

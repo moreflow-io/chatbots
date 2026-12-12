@@ -8,7 +8,7 @@ export * from './public-types';
 export { createChatbotSession } from './session';
 export * from './booking-types';
 export { chatbotBookingOperationIds, createChatbotBookingTransport } from './booking-transport';
-export type { ChatbotBookingRequestOptions, ChatbotBookingSlotQuery, ChatbotBookingTransport, ChatbotConfirmBookingInput, ChatbotReserveBookingSlotInput } from './booking-transport';
+export type { ChatbotBookingRequestOptions, ChatbotBookingSlotQuery, ChatbotBookingTransport, ChatbotConfirmBookingInput, ChatbotReserveBookingSlotInput, } from './booking-transport';
 export * from './session-types';
 import type { ChatbotBookingReservation, ChatbotBookingResult, ChatbotBookingSlotPage, ChatbotBookingSlotSummary } from './booking-types';
 import { type ChatbotBookingRequestOptions, type ChatbotBookingSlotQuery, type ChatbotConfirmBookingInput, type ChatbotReserveBookingSlotInput } from './booking-transport';
@@ -17,21 +17,31 @@ import type { BaseUrlOptions } from './internal/http';
 import { type PageExperimentAssignment } from './internal/page-experiments';
 import type { ChatbotStreamEvent } from './stream';
 import { chatbotOperationIds } from './operation-transport';
-export { chatbotOperationIds, createChatbotOperationTransport, normalizeChatbotOperationPayload } from './operation-transport';
-export { createChatbotChallengeSession, createChatbotChallengeTokenProvider, isChatbotChallengeError } from './challenge';
+export { chatbotOperationIds, createChatbotOperationTransport, normalizeChatbotOperationPayload, } from './operation-transport';
+export { createChatbotChallengeSession, createChatbotChallengeTokenProvider, isChatbotChallengeError, } from './challenge';
 export type { ChatbotChallengeTokenProvider } from './challenge';
 export * from './consent';
 export type { ChatbotAdsConsentDecision, ChatbotAdsConsentMode } from './ads-consent';
-export { chatbotAdsConsentMode, chatbotAdsConsentStorageKey, readChatbotAdsConsent, storeChatbotAdsConsent } from './ads-consent';
+export { chatbotAdsConsentMode, chatbotAdsConsentStorageKey, readChatbotAdsConsent, storeChatbotAdsConsent, } from './ads-consent';
 export type { ChatbotErrorCode, MoreflowClientErrorCode, MoreflowErrorRecovery } from './errors';
 export { chatbotStreamErrorCodes, isRetryableChatbotError, MoreflowChatbotError } from './errors';
 export { isMoreflowError } from './internal/errors';
 export type { ChatbotIdentity } from './identity';
-export { chatbotThreadStorageKey, chatbotVisitorStorageKey, createChatbotIdentity, createChatbotRandomId } from './identity';
+export { chatbotThreadStorageKey, chatbotVisitorStorageKey, createChatbotIdentity, createChatbotRandomId, } from './identity';
 export type { ChatbotStreamEvent } from './stream';
 export type { AcquisitionTrackingConfig, AcquisitionTrackingSetting, StorageLike };
 export { captureAcquisitionTracking, clearAcquisitionTracking, configureAcquisitionTracking, createMemoryStorage };
 export type ChatbotOperationId = (typeof chatbotOperationIds)[keyof typeof chatbotOperationIds];
+export type ChatbotWidgetEventType = 'widget_loaded' | 'widget_opened' | 'first_message_sent';
+export interface ChatbotWidgetEventInput {
+    chatbotId: ChatbotClient['chatbotId'];
+    eventType: ChatbotWidgetEventType;
+    sessionKey: string;
+    visitorId?: string | undefined;
+    experimentKey?: string | undefined;
+    experimentVariant?: string | undefined;
+    occurredAt?: string | undefined;
+}
 export type CanonicalChatbotRecord = Record<string, unknown>;
 declare const chatbotAccountIdBrand: unique symbol;
 declare const chatbotClientIdBrand: unique symbol;
@@ -144,6 +154,10 @@ export interface ChatbotOperationTransport {
         rating: ChatbotMessageRating;
         trace?: Record<string, unknown> | undefined;
     }>;
+    trackWidgetEvent(input: ChatbotWidgetEventInput, options?: ChatbotRequestOptions | undefined): Promise<{
+        recorded: boolean;
+        trace?: Record<string, unknown> | undefined;
+    }>;
     streamMessage(input: ChatbotSendMessageInput, options?: ChatbotRequestOptions | undefined): AsyncIterable<ChatbotStreamEvent>;
 }
 export interface CreateChatbotOperationTransportOptions extends BaseUrlOptions {
@@ -211,6 +225,13 @@ export interface ChatbotClient {
     confirmBooking(input: ChatbotConfirmBookingInput & {
         threadId?: string | undefined;
     }, requestOptions?: ChatbotBookingRequestOptions): Promise<ChatbotBookingResult>;
+    /**
+     * Emits a privacy-safe, consent-respecting top-of-funnel lifecycle event (`widget_loaded`,
+     * `widget_opened`, `first_message_sent`) once per session. Never throws; returns `true` if recorded.
+     */
+    trackWidgetEvent(eventType: ChatbotWidgetEventType, requestOptions?: ChatbotRequestOptions | undefined): Promise<boolean>;
+    /** Convenience helper for `trackWidgetEvent('widget_opened')`. */
+    trackWidgetOpened(requestOptions?: ChatbotRequestOptions | undefined): Promise<boolean>;
     clearThread(): void;
     /**
      * Same as `clearThread()`: the next message starts a new thread. `clearThread()`,
@@ -249,5 +270,10 @@ export interface CreateChatbotClientOptions extends CreateChatbotOperationTransp
      * and the lead is reported as before. A function is asked on every send.
      */
     adsConsent?: AcquisitionTrackingSetting | undefined;
+    /**
+     * Emits privacy-safe top-of-funnel lifecycle events (`widget_loaded`, `widget_opened`,
+     * `first_message_sent`). Enabled by default; set to `false` to disable automatic emission.
+     */
+    lifecycleTracking?: boolean | undefined;
 }
 export declare function createChatbotClient(options: CreateChatbotClientOptions): ChatbotClient;

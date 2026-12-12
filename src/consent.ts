@@ -33,7 +33,7 @@ export const chatbotConsentErrorCodes = {
   /** The account changed the text since the config was loaded; `details` is the current request. */
   wordingChanged: 'CHATBOT_CONSENT_WORDING_CHANGED',
   /** The answer names a purpose the chatbot does not ask for. */
-  notRequested: 'CHATBOT_CONSENT_NOT_REQUESTED'
+  notRequested: 'CHATBOT_CONSENT_NOT_REQUESTED',
 } as const;
 
 function consentPurpose(value: unknown): ChatbotLeadConsentPurpose | undefined {
@@ -81,9 +81,7 @@ export function missingRequiredChatbotLeadConsent(
       request.required &&
       !answers.some(
         (answer) =>
-          answer.purpose === request.purpose &&
-          answer.granted &&
-          answer.wordingVersion === request.wordingVersion
+          answer.purpose === request.purpose && answer.granted && answer.wordingVersion === request.wordingVersion
       )
   );
 }
@@ -94,8 +92,7 @@ export function missingRequiredChatbotLeadConsent(
  */
 export function chatbotLeadConsentFromError(error: unknown): ChatbotLeadConsentRequest[] {
   if (!(error instanceof MoreflowChatbotError)) return [];
-  const details =
-    error.details && typeof error.details === 'object' ? (error.details as Record<string, unknown>) : {};
+  const details = error.details && typeof error.details === 'object' ? (error.details as Record<string, unknown>) : {};
   if (error.code === chatbotConsentErrorCodes.required) return normalizeChatbotLeadConsent(details.required);
   if (error.code === chatbotConsentErrorCodes.wordingChanged) {
     const current = consentRequest(details);
