@@ -1,7 +1,7 @@
+import type { ChatbotBookingRequestOptions, ChatbotConfirmBookingInput } from './booking-transport';
+import type { ChatbotBookingResult } from './booking-types';
 import type { ChatbotLeadConsentPurpose, ChatbotLeadConsentRequest } from './consent';
 import type { describeChatbotError } from './error-messages';
-import type { ChatbotBookingResult } from './booking-types';
-import type { ChatbotBookingRequestOptions, ChatbotConfirmBookingInput } from './booking-transport';
 import type { ChatbotMessage, ChatbotMessageRating, ChatbotPublicConfig, ChatbotSendResult } from './public-types';
 
 export interface ChatbotSessionOptions {
@@ -58,7 +58,7 @@ export interface ChatbotSession {
   readonly ready: Promise<void>;
   start(): Promise<void>;
   send(text: string): Promise<ChatbotSessionSendOutcome>;
-  retry(messageId: string): Promise<ChatbotSessionSendOutcome>;
+  retry(messageId: ChatbotMessageRating['messageId']): Promise<ChatbotSessionSendOutcome>;
   reset(): void;
   loadMore(): Promise<void>;
   /**
@@ -73,7 +73,10 @@ export interface ChatbotSession {
    * Toggles a thumbs-up/down rating on a persisted assistant message. Clicking the active rating
    * clears it (`null`); errors revert optimistic state and are returned, never thrown.
    */
-  rateMessage(messageId: string, rating: 'up' | 'down'): Promise<ChatbotSessionRatingOutcome>;
+  rateMessage(
+    messageId: ChatbotMessageRating['messageId'],
+    rating: 'up' | 'down'
+  ): Promise<ChatbotSessionRatingOutcome>;
   consent: {
     setDecision(purpose: ChatbotLeadConsentPurpose, granted: boolean | null): void;
     acceptAll(): void;

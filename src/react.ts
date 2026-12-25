@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { ChatbotClient } from './index';
 import { createChatbotSession } from './session';

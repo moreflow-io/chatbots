@@ -1,6 +1,7 @@
 export type ChatbotPublicSettings = {
     welcomeMessage?: string | undefined;
     language?: ("de") | ("en") | undefined;
+    defaultLanguage?: ("de") | ("en") | undefined;
     addressForm: ("formal") | ("informal");
     metaPixelId?: string | undefined;
     metaEventChatStarted?: string | undefined;

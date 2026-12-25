@@ -1,8 +1,7 @@
+import { validationErrorInit } from '@moreflow/sdk-internal/errors';
+import { createRandomId, stringValue } from '@moreflow/sdk-internal/values';
 import { createMemoryStorage, guardStorage, type StorageLike } from '@moreflow/tracking';
-
 import { MoreflowChatbotError } from './errors';
-import { validationErrorInit } from './internal/errors';
-import { createRandomId, stringValue } from './internal/values';
 
 /** Visitor ids persist in localStorage; blocked storage falls back to memory for the session. */
 function visitorStorage(storage: StorageLike | undefined): StorageLike {

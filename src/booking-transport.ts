@@ -1,3 +1,7 @@
+import { fetchUnavailableInit, networkErrorInit } from '@moreflow/sdk-internal/errors';
+import { readResponseBody, resolveBaseUrl, resolveFetch } from '@moreflow/sdk-internal/http';
+import { createOperationChallengeSession } from '@moreflow/sdk-internal/operation-challenge';
+import { createRandomId, isRecord, stringValue } from '@moreflow/sdk-internal/values';
 import {
   asBookingReservation,
   asBookingSlotPage,
@@ -12,12 +16,8 @@ import {
 } from './booking-types';
 import { createChatbotChallengeSession, isChatbotChallengeError } from './challenge';
 import { abortedError, MoreflowChatbotError, operationError } from './errors';
-import { createOperationChallengeSession } from './internal/operation-challenge';
-import { fetchUnavailableInit, networkErrorInit } from './internal/errors';
-import { readResponseBody, resolveBaseUrl, resolveFetch } from './internal/http';
-import { createRandomId, isRecord, stringValue } from './internal/values';
-import { normalizeChatbotOperationPayload } from './operation-transport';
 import type { ChatbotClientId, ChatbotRequestOptions, CreateChatbotOperationTransportOptions } from './index';
+import { normalizeChatbotOperationPayload } from './operation-transport';
 
 export const chatbotBookingOperationIds = {
   meetingTypeGet: 'meetings.public.types.get',

@@ -1,5 +1,5 @@
+import { isRecord } from '@moreflow/sdk-internal/values';
 import type { ChatbotErrorCode } from './errors';
-import { isRecord } from './internal/values';
 
 interface ErrorCopy {
   /** German, addressing the visitor with "du". */

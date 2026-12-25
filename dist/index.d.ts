@@ -1,33 +1,33 @@
 import { type AcquisitionTracking, type AcquisitionTrackingConfig, captureAcquisitionTracking, clearAcquisitionTracking, configureAcquisitionTracking, createMemoryStorage, type StorageLike, type TrackingCaptureOptions } from '@moreflow/tracking';
 import type { ChatbotLeadConsentAnswer } from './consent';
 import type { ChatbotMessageRating, ChatbotMessagesPage, ChatbotPublicConfig, ChatbotPublicConfigResponse, ChatbotSendResult } from './public-types';
+export type { ChatbotBookingRequestOptions, ChatbotBookingSlotQuery, ChatbotBookingTransport, ChatbotConfirmBookingInput, ChatbotReserveBookingSlotInput, } from './booking-transport';
+export { chatbotBookingOperationIds, createChatbotBookingTransport } from './booking-transport';
+export * from './booking-types';
 export { normalizeChatbotConfig, normalizeChatbotPublicConfig } from './config';
 export type { ChatbotErrorDescription, DescribeChatbotErrorOptions } from './error-messages';
 export { describeChatbotError } from './error-messages';
 export * from './public-types';
 export { createChatbotSession } from './session';
-export * from './booking-types';
-export { chatbotBookingOperationIds, createChatbotBookingTransport } from './booking-transport';
-export type { ChatbotBookingRequestOptions, ChatbotBookingSlotQuery, ChatbotBookingTransport, ChatbotConfirmBookingInput, ChatbotReserveBookingSlotInput, } from './booking-transport';
 export * from './session-types';
-import type { ChatbotBookingReservation, ChatbotBookingResult, ChatbotBookingSlotPage, ChatbotBookingSlotSummary } from './booking-types';
+import { type AcquisitionTrackingSetting } from './_internal/acquisition-tracking.js';
+import type { BaseUrlOptions } from './_internal/http.js';
+import { type PageExperimentAssignment } from './_internal/page-experiments.js';
 import { type ChatbotBookingRequestOptions, type ChatbotBookingSlotQuery, type ChatbotConfirmBookingInput, type ChatbotReserveBookingSlotInput } from './booking-transport';
-import { type AcquisitionTrackingSetting } from './internal/acquisition-tracking';
-import type { BaseUrlOptions } from './internal/http';
-import { type PageExperimentAssignment } from './internal/page-experiments';
-import type { ChatbotStreamEvent } from './stream';
+import type { ChatbotBookingReservation, ChatbotBookingResult, ChatbotBookingSlotPage, ChatbotBookingSlotSummary } from './booking-types';
 import { chatbotOperationIds } from './operation-transport';
-export { chatbotOperationIds, createChatbotOperationTransport, normalizeChatbotOperationPayload, } from './operation-transport';
-export { createChatbotChallengeSession, createChatbotChallengeTokenProvider, isChatbotChallengeError, } from './challenge';
-export type { ChatbotChallengeTokenProvider } from './challenge';
-export * from './consent';
+import type { ChatbotStreamEvent } from './stream';
+export { isMoreflowError } from './_internal/errors.js';
 export type { ChatbotAdsConsentDecision, ChatbotAdsConsentMode } from './ads-consent';
 export { chatbotAdsConsentMode, chatbotAdsConsentStorageKey, readChatbotAdsConsent, storeChatbotAdsConsent, } from './ads-consent';
+export type { ChatbotChallengeTokenProvider } from './challenge';
+export { createChatbotChallengeSession, createChatbotChallengeTokenProvider, isChatbotChallengeError, } from './challenge';
+export * from './consent';
 export type { ChatbotErrorCode, MoreflowClientErrorCode, MoreflowErrorRecovery } from './errors';
 export { chatbotStreamErrorCodes, isRetryableChatbotError, MoreflowChatbotError } from './errors';
-export { isMoreflowError } from './internal/errors';
 export type { ChatbotIdentity } from './identity';
 export { chatbotThreadStorageKey, chatbotVisitorStorageKey, createChatbotIdentity, createChatbotRandomId, } from './identity';
+export { chatbotOperationIds, createChatbotOperationTransport, normalizeChatbotOperationPayload, } from './operation-transport';
 export type { ChatbotStreamEvent } from './stream';
 export type { AcquisitionTrackingConfig, AcquisitionTrackingSetting, StorageLike };
 export { captureAcquisitionTracking, clearAcquisitionTracking, configureAcquisitionTracking, createMemoryStorage };
@@ -37,7 +37,7 @@ export interface ChatbotWidgetEventInput {
     chatbotId: ChatbotClient['chatbotId'];
     eventType: ChatbotWidgetEventType;
     sessionKey: string;
-    visitorId?: string | undefined;
+    visitorId?: ChatbotWireId<'visitor'> | undefined;
     experimentKey?: string | undefined;
     experimentVariant?: string | undefined;
     occurredAt?: string | undefined;
@@ -45,6 +45,12 @@ export interface ChatbotWidgetEventInput {
 export type CanonicalChatbotRecord = Record<string, unknown>;
 declare const chatbotAccountIdBrand: unique symbol;
 declare const chatbotClientIdBrand: unique symbol;
+/** Public identifiers stay compatible with plain strings supplied by SDK clients. */
+export type ChatbotWireId<Kind extends 'message' | 'visitor'> = string & {
+    readonly __chatbotKey?: Kind;
+    readonly [chatbotAccountIdBrand]?: never;
+    readonly [chatbotClientIdBrand]?: never;
+};
 export type ChatbotAccountId = string & {
     readonly [chatbotAccountIdBrand]: 'ChatbotAccountId';
 };
@@ -103,7 +109,7 @@ export interface ChatbotMetadataCaptureOptions extends TrackingCaptureOptions {
 export declare function captureChatbotMetadata(options?: ChatbotMetadataCaptureOptions): ChatbotConversationMetadata;
 export type ChatbotSendMessageInput = {
     chatbotId: string;
-    visitorId?: string | undefined;
+    visitorId?: ChatbotWireId<'visitor'> | undefined;
     threadId?: string | undefined;
     message: string;
     /** Reuse this id when retrying the same logical message. */
@@ -112,6 +118,8 @@ export type ChatbotSendMessageInput = {
     collectedData?: Record<string, unknown> | Array<Record<string, unknown>> | undefined;
     attachments?: Array<Record<string, unknown>> | undefined;
     modelOverride?: string | undefined;
+    /** The visitor's language as a BCP 47 tag; set it with the client's `language` option rather than here. */
+    language?: string | undefined;
     /** The visitor's answers to `config.chatbot.leadConsent`; required purposes must be granted. */
     consent?: ChatbotLeadConsentAnswer[] | undefined;
     /**
@@ -127,10 +135,10 @@ export interface ChatbotRequestOptions {
 }
 export interface ChatbotOperationTransport {
     call<T = unknown>(operationId: ChatbotOperationId, input: Record<string, unknown>, options?: ChatbotRequestOptions | undefined): Promise<T>;
-    getPublic(chatbotId: string, options?: ChatbotRequestOptions, visitorKey?: string | undefined): Promise<ChatbotPublicConfigResponse>;
+    getPublic(chatbotId: string, options?: ChatbotRequestOptions, visitorKey?: string | undefined, language?: string | undefined): Promise<ChatbotPublicConfigResponse>;
     listMessages(input: {
         chatbotId: string;
-        visitorId: string;
+        visitorId: ChatbotWireId<'visitor'>;
         threadId: string;
         cursor?: string | undefined;
         limit?: number | undefined;
@@ -138,7 +146,7 @@ export interface ChatbotOperationTransport {
     sendMessage(input: ChatbotSendMessageInput, options?: ChatbotRequestOptions | undefined): Promise<ChatbotSendResult>;
     listMessageRatings(input: {
         chatbotId: string;
-        visitorId: string;
+        visitorId: ChatbotWireId<'visitor'>;
         threadId: string;
     }): Promise<{
         ratings: ChatbotMessageRating[];
@@ -146,9 +154,9 @@ export interface ChatbotOperationTransport {
     }>;
     setMessageRating(input: {
         chatbotId: string;
-        visitorId: string;
+        visitorId: ChatbotWireId<'visitor'>;
         threadId: string;
-        messageId: string;
+        messageId: ChatbotMessageRating['messageId'];
         rating: 'up' | 'down' | null;
     }): Promise<{
         rating: ChatbotMessageRating;
@@ -178,7 +186,7 @@ export interface CreateChatbotOperationTransportOptions extends BaseUrlOptions {
 export interface ChatbotClient {
     readonly chatbotId: string;
     /** Stored on the first send; changes after `forgetVisitor()`. */
-    readonly visitorId: string;
+    readonly visitorId: ChatbotWireId<'visitor'>;
     getThreadId(): string | null;
     getConfig(options?: ChatbotRequestOptions): Promise<ChatbotPublicConfigResponse>;
     loadConfig(options?: ChatbotRequestOptions): Promise<ChatbotPublicConfig>;
@@ -204,7 +212,7 @@ export interface ChatbotClient {
         trace?: Record<string, unknown> | undefined;
     } | null>;
     setMessageRating(options: {
-        messageId: string;
+        messageId: ChatbotMessageRating['messageId'];
         rating: 'up' | 'down' | null;
         threadId?: string | undefined;
     }): Promise<{
@@ -247,6 +255,12 @@ export interface ChatbotClient {
 }
 export interface CreateChatbotClientOptions extends CreateChatbotOperationTransportOptions {
     chatbotId: string;
+    /**
+     * The visitor's language as a BCP 47 tag, for example `en` or `de-AT`. The chatbot answers in it when
+     * the language is enabled for the chatbot, else in its default language; `config.settings.language`
+     * is the language actually served. Unset uses the default language.
+     */
+    language?: string | undefined;
     storage?: StorageLike | undefined;
     randomId?: (() => string) | undefined;
     /**

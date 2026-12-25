@@ -18,7 +18,7 @@ export function ratingsRecordFromList(
 
 export function withMessageRating(
   current: Readonly<Record<string, ChatbotSessionRatingValue>>,
-  messageId: string,
+  messageId: ChatbotMessageRating['messageId'],
   rating: ChatbotSessionRatingValue | null
 ): Readonly<Record<string, ChatbotSessionRatingValue>> {
   if (rating === null) {
@@ -31,7 +31,7 @@ export function withMessageRating(
 
 export async function rateSessionMessage(params: {
   client: ChatbotClient;
-  messageId: string;
+  messageId: ChatbotMessageRating['messageId'];
   rating: ChatbotSessionRatingValue;
   getRatings(): Readonly<Record<string, ChatbotSessionRatingValue>>;
   getPendingRatings(): Readonly<Record<string, boolean>>;

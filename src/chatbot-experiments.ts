@@ -5,7 +5,7 @@ import {
   type PageExperimentAssignment,
   pageVisitorKey,
   trackPageExposure,
-} from './internal/page-experiments';
+} from '@moreflow/sdk-internal/page-experiments';
 
 /**
  * The chatbot experiment of the current page view (docs/growth-loop.md Phase 2, docs/website-analytics.md §7.3):

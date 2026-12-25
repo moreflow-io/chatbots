@@ -1,6 +1,6 @@
+import { resolveChallengeBaseUrl, solveChallengeFrame } from '@moreflow/sdk-internal/challenge-frame';
+import { resolveBaseUrl } from '@moreflow/sdk-internal/http';
 import { abortedError, MoreflowChatbotError } from './errors';
-import { resolveChallengeBaseUrl, solveChallengeFrame } from './internal/challenge-frame';
-import { resolveBaseUrl } from './internal/http';
 
 export type ChatbotChallengeTokenProvider = (input: {
   chatbotId: string;
@@ -9,7 +9,7 @@ export type ChatbotChallengeTokenProvider = (input: {
 }) => Promise<string | undefined>;
 
 /** True for the Turnstile refusals a fresh challenge token resolves. */
-export { isOperationChallengeError as isChatbotChallengeError } from './internal/operation-challenge';
+export { isOperationChallengeError as isChatbotChallengeError } from '@moreflow/sdk-internal/operation-challenge';
 
 /** A new iframe per attempt means tokens are never cached, shared, or reused. */
 export function createChatbotChallengeTokenProvider(

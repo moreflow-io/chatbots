@@ -1,8 +1,8 @@
+import { trackWebsiteConversion } from '@moreflow/sdk-internal/conversion-tracking';
+import { identifyWebsiteVisitor } from '@moreflow/sdk-internal/visitor-identify';
 import { MoreflowChatbotError, streamIncompleteError } from './errors';
 import type { ChatbotClient, ChatbotRequestOptions } from './index';
 import type { ChatbotSendResult } from './public-types';
-import { trackWebsiteConversion } from './internal/conversion-tracking';
-import { identifyWebsiteVisitor } from './internal/visitor-identify';
 
 /** Fall back only for a transport failure, preserving the same logical request id. */
 export function canFallbackChatbotStream(error: unknown): boolean {

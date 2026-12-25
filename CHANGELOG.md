@@ -4,6 +4,21 @@ All notable changes to `@moreflow/chatbots` are documented in this file.
 
 ## Unreleased
 
+## 0.6.0
+
+- **Breaking — requires the next minor release:** the minimum Node.js version is 22.12. Node.js 18 and 20 no longer receive security fixes. Browser support is unchanged (moreflow-d28s0o.2).
+- The package also loads through `require()`, so CommonJS projects can use it without a dynamic import (moreflow-d28s0o.2).
+- Fix: the repository, issue and README links on npm open this package's own repository instead of a missing page (moreflow-d28s0o.1).
+- `@moreflow/chatbots/react` is marked as a client module, so it works in the Next.js App Router without a wrapper file (moreflow-d28s0o.5).
+
+## 0.5.5
+
+- Add the `language` client option (moreflow-sw3fu9). A chatbot can speak a further language besides its default, enabled in its settings, and `language` (a BCP 47 tag, for example `document.documentElement.lang`) asks for it. The config read and every message carry it. The chatbot uses its default language when the requested one is not enabled or none is passed, so existing integrations behave as before. `config.settings.language` is the language served and the new `config.settings.defaultLanguage` the chatbot's default. `transport.getPublic()` takes the language as its fourth argument and `sendMessage()`/`streamMessage()` as `language`.
+
+## 0.5.4
+
+- Consolidate the `mfChat` script-tag embed inside `@moreflow/chatbots`, bundle private shared helpers, and harden fallback handling for malformed client data (moreflow-jd3ixy.3, moreflow-jd3ixy.5).
+
 ## 0.5.3
 
 - Add top-of-funnel widget lifecycle tracking (moreflow-0bt7b7.3): `client.trackWidgetEvent(eventType)` (`widget_loaded`, `widget_opened`, `first_message_sent`), `client.trackWidgetOpened()`, and `session.trackWidgetOpened()`. Automatic emission of `widget_loaded` on config load and `first_message_sent` on first message send is enabled by default in browsers; pass `lifecycleTracking: false` to disable it. Events are deduplicated once per session and only attach `visitorId` when `acquisitionTracking` consent is granted.

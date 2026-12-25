@@ -1,3 +1,7 @@
+import { fetchUnavailableInit, networkErrorInit } from '@moreflow/sdk-internal/errors';
+import { readResponseBody, resolveBaseUrl, resolveFetch } from '@moreflow/sdk-internal/http';
+import { compactRecord, unwrapOperationPayload } from '@moreflow/sdk-internal/operation-payload';
+import { isRecord, stringValue } from '@moreflow/sdk-internal/values';
 import { asSendResult, chatbotMessageAction } from './booking-types';
 import { createChatbotChallengeSession, isChatbotChallengeError } from './challenge';
 import { normalizeChatbotPublicConfig } from './config';
@@ -8,10 +12,6 @@ import type {
   ChatbotRequestOptions,
   CreateChatbotOperationTransportOptions,
 } from './index';
-import { fetchUnavailableInit, networkErrorInit } from './internal/errors';
-import { readResponseBody, resolveBaseUrl, resolveFetch } from './internal/http';
-import { compactRecord, unwrapOperationPayload } from './internal/operation-payload';
-import { isRecord, stringValue } from './internal/values';
 import type { ChatbotMessage, ChatbotMessageRating, ChatbotMessagesPage } from './public-types';
 import { parseSse } from './stream';
 
@@ -159,9 +159,13 @@ export function createChatbotOperationTransport(
 
   return {
     call,
-    async getPublic(chatbotId, options, visitorKey) {
+    async getPublic(chatbotId, options, visitorKey, language) {
       return normalizeChatbotPublicConfig(
-        await call(chatbotOperationIds.getPublic, { chatbotId, ...(visitorKey ? { visitorKey } : {}) }, options)
+        await call(
+          chatbotOperationIds.getPublic,
+          { chatbotId, ...(visitorKey ? { visitorKey } : {}), ...(language ? { language } : {}) },
+          options
+        )
       );
     },
     async listMessages(input, options) {

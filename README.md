@@ -33,6 +33,19 @@ Pages without a bundler load the browser build, which exposes the same API as `w
 
 The moreflow API serves this build itself, so visitors' browsers contact only moreflow and no public CDN; it always matches the API it talks to, and browsers cache it for an hour. The host page's Content Security Policy must allow `https://api.moreflow.io` for `script-src` and `connect-src`.
 
+## Language
+
+A chatbot has a default language and can speak further ones, each with its own texts, enabled in the chatbot's settings. Pass the language of the page, and the chatbot answers in it when it is enabled and in its default language otherwise:
+
+```ts
+const chatbot = createChatbotClient({ chatbotId, language: document.documentElement.lang });
+const { settings } = await chatbot.loadConfig();
+settings.language; // the language served, for your own labels
+settings.defaultLanguage; // the chatbot's default
+```
+
+The `mfChat` script embed asks for the page's `<html lang>` by itself; its `language` option overrides that. On a site that switches languages without a page load, call `mfChat('init', chatbotId, options)` again.
+
 ## Auth and CORS
 
 The chatbot API needs no API token, and the client sends no cookies (`credentials: 'omit'`). Never put an API token in page source: anyone can read it there.

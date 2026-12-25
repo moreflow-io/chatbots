@@ -1,4 +1,4 @@
-import { mergeExperimentVariants, type PageExperimentAssignment } from './internal/page-experiments';
+import { mergeExperimentVariants, type PageExperimentAssignment } from './_internal/page-experiments.js';
 /**
  * The chatbot experiment of the current page view (docs/growth-loop.md Phase 2, docs/website-analytics.md §7.3):
  * the server assigns the visitor to a variant of the opener, the shared page-experiment helpers keep the

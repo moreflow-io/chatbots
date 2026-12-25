@@ -1,9 +1,9 @@
+import { isRecord, stringValue } from '@moreflow/sdk-internal/values';
 import { normalizeChatbotPublicBooking } from './booking-types';
+import { experimentFromChatbotConfig } from './chatbot-experiments';
 import { normalizeChatbotLeadConsent } from './consent';
 import { MoreflowChatbotError } from './errors';
 import { type CanonicalChatbotRecord, chatbotAccountId } from './index';
-import { experimentFromChatbotConfig } from './chatbot-experiments';
-import { isRecord, stringValue } from './internal/values';
 import type { ChatbotPublicConfig, ChatbotPublicConfigResponse, ChatbotPublicEmbedSettings } from './public-types';
 
 function normalizeEmbedSettings(record: Record<string, unknown>): ChatbotPublicEmbedSettings {

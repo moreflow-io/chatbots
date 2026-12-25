@@ -4,7 +4,7 @@ export type ChatbotChallengeTokenProvider = (input: {
     signal?: AbortSignal | undefined;
 }) => Promise<string | undefined>;
 /** True for the Turnstile refusals a fresh challenge token resolves. */
-export { isOperationChallengeError as isChatbotChallengeError } from './internal/operation-challenge';
+export { isOperationChallengeError as isChatbotChallengeError } from './_internal/operation-challenge.js';
 /** A new iframe per attempt means tokens are never cached, shared, or reused. */
 export declare function createChatbotChallengeTokenProvider(options?: {
     baseUrl?: string | undefined;

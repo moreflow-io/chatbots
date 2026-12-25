@@ -1,7 +1,7 @@
-import type { ChatbotMessageRole, ChatbotPublicEmbedSettings, ChatbotPublicImageFields, ChatbotPublicSettings } from './config.generated';
 import type { ChatbotMessageAction, ChatbotPublicBooking } from './booking-types';
+import type { ChatbotMessageRole, ChatbotPublicEmbedSettings, ChatbotPublicImageFields, ChatbotPublicSettings } from './config.generated';
 import type { ChatbotLeadConsentRequest } from './consent';
-import type { CanonicalChatbotRecord, ChatbotAccountId, ChatbotClientId } from './index';
+import type { CanonicalChatbotRecord, ChatbotAccountId, ChatbotClientId, ChatbotWireId } from './index';
 export type { ChatbotMessageRole, ChatbotPublicEmbedSettings, ChatbotPublicSettings } from './config.generated';
 export type ChatbotPublicConfig = CanonicalChatbotRecord & {
     id: string;
@@ -34,7 +34,8 @@ export interface ChatbotPublicConfigResponse {
     trace?: Record<string, unknown> | undefined;
 }
 export interface ChatbotMessage {
-    id: string;
+    /** Server message key, distinct from account and client IDs in the public SDK. */
+    id: ChatbotWireId<'message'>;
     role: ChatbotMessageRole;
     text: string;
     status?: string | undefined;
@@ -53,7 +54,7 @@ export interface ChatbotMessagesPage {
 export interface ChatbotMessageRating {
     chatbotId: string;
     threadId: string;
-    messageId: string;
+    messageId: ChatbotMessage['id'];
     visitorId: string;
     rating: 'up' | 'down' | null;
     createdAt?: string | undefined;

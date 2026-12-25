@@ -1,5 +1,5 @@
-import { type MoreflowClientErrorCode, type MoreflowErrorInit, MoreflowSdkError } from './internal/errors';
-export type { MoreflowClientErrorCode, MoreflowErrorRecovery } from './internal/errors';
+import { type MoreflowClientErrorCode, type MoreflowErrorInit, MoreflowSdkError } from './_internal/errors.js';
+export type { MoreflowClientErrorCode, MoreflowErrorRecovery } from './_internal/errors.js';
 /**
  * Codes a `MoreflowChatbotError` carries: the SDK's own codes and the codes the
  * public chatbot operations return. A newer server may send codes not listed here.

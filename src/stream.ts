@@ -1,7 +1,7 @@
+import { isRecord, stringValue } from '@moreflow/sdk-internal/values';
+import { asSendResult } from './booking-types';
 import { abortedError, MoreflowChatbotError, operationError, streamIncompleteError } from './errors';
 import type { ChatbotSendResult } from './index';
-import { isRecord, stringValue } from './internal/values';
-import { asSendResult } from './booking-types';
 
 /**
  * The public chatbot SSE stream: `message.start`, `message.delta`, then exactly one terminal

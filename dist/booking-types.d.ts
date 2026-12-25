@@ -3,7 +3,7 @@ import type { ChatbotSendResult } from './public-types';
 /** How the booking form asks for the guest's phone number. */
 export type ChatbotBookingPhoneField = 'required' | 'optional' | 'hidden';
 /** Where a booked meeting takes place. */
-export type ChatbotMeetingLocationType = 'physical' | 'phone' | 'google_meet' | 'microsoft_teams' | 'fahrplan' | 'custom_link' | 'moreflow_room';
+export type ChatbotMeetingLocationType = 'physical' | 'phone' | 'google_meet' | 'microsoft_teams' | 'custom_link' | 'moreflow_room';
 /** A checkbox the meeting type asks the guest to tick, worded in both languages. */
 export interface ChatbotBookingCheckbox {
     id: string;

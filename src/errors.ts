@@ -4,10 +4,10 @@ import {
   type MoreflowErrorInit,
   MoreflowSdkError,
   operationErrorInit,
-} from './internal/errors';
-import { retryAfterSecondsFrom } from './internal/retry';
+} from '@moreflow/sdk-internal/errors';
+import { retryAfterSecondsFrom } from '@moreflow/sdk-internal/retry';
 
-export type { MoreflowClientErrorCode, MoreflowErrorRecovery } from './internal/errors';
+export type { MoreflowClientErrorCode, MoreflowErrorRecovery } from '@moreflow/sdk-internal/errors';
 
 /**
  * Codes a `MoreflowChatbotError` carries: the SDK's own codes and the codes the

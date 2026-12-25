@@ -1,4 +1,4 @@
-import { isRecord, stringValue } from './internal/values';
+import { isRecord, stringValue } from '@moreflow/sdk-internal/values';
 import type { ChatbotClientId } from './index';
 import type { ChatbotSendResult } from './public-types';
 
@@ -11,7 +11,6 @@ export type ChatbotMeetingLocationType =
   | 'phone'
   | 'google_meet'
   | 'microsoft_teams'
-  | 'fahrplan'
   | 'custom_link'
   | 'moreflow_room';
 
@@ -130,7 +129,6 @@ const locationTypes: readonly ChatbotMeetingLocationType[] = [
   'phone',
   'google_meet',
   'microsoft_teams',
-  'fahrplan',
   'custom_link',
   'moreflow_room',
 ];
